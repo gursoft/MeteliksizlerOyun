@@ -1,40 +1,41 @@
 package com.meteliksizler.oyun.platform
 
+import kotlinx.cinterop.useContents
 import platform.Foundation.NSProcessInfo
+import platform.Foundation.setValue
 import platform.UIKit.UIApplication
 import platform.UIKit.UIDevice
 import platform.UIKit.UIInterfaceOrientationLandscapeRight
 import platform.UIKit.UIInterfaceOrientationMask
-import platform.UIKit.UIInterfaceOrientationMaskAllButUpsideDown
 import platform.UIKit.UIInterfaceOrientationMaskLandscape
 import platform.UIKit.UIInterfaceOrientationMaskPortrait
 import platform.UIKit.UIInterfaceOrientationPortrait
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindowScene
 import platform.UIKit.UIWindowSceneGeometryPreferencesIOS
-import platform.Foundation.setValue
-import kotlinx.cinterop.useContents
+import platform.UIKit.setNeedsUpdateOfSupportedInterfaceOrientations
 
 /**
  * Oyun masasında yatay ekran ve gizli durum çubuğu.
- * Kök görünüm denetleyicisi ([RootViewController]) desteklenen yönleri buradan okur.
+ * Swift'teki kök denetleyici (RootViewController) [landscapeLocked] ve [statusBarHidden]
+ * değerlerini okur ve kendini [root] olarak kaydeder.
  */
 object OrientationControl {
-    var mask: UIInterfaceOrientationMask = UIInterfaceOrientationMaskAllButUpsideDown
+    var landscapeLocked: Boolean = false
         private set
     var statusBarHidden: Boolean = false
         private set
 
-    internal var root: UIViewController? = null
+    var root: UIViewController? = null
 
     fun enterLandscape() {
-        mask = UIInterfaceOrientationMaskLandscape
+        landscapeLocked = true
         statusBarHidden = true
         apply(UIInterfaceOrientationMaskLandscape, UIInterfaceOrientationLandscapeRight)
     }
 
     fun exitLandscape() {
-        mask = UIInterfaceOrientationMaskAllButUpsideDown
+        landscapeLocked = false
         statusBarHidden = false
         apply(UIInterfaceOrientationMaskPortrait, UIInterfaceOrientationPortrait)
     }
@@ -50,7 +51,6 @@ object OrientationControl {
             scene?.requestGeometryUpdateWithPreferences(UIWindowSceneGeometryPreferencesIOS(interfaceOrientations = preferred), errorHandler = null)
         } else {
             UIDevice.currentDevice.setValue(legacy, forKey = "orientation")
-            UIViewController.attemptRotationToDeviceOrientation()
         }
     }
 }

@@ -66,7 +66,7 @@ import com.meteliksizler.oyun.ui.components.CoinBadge
 import com.meteliksizler.oyun.ui.components.GoldButton
 import com.meteliksizler.oyun.ui.game.ChatSheet
 import com.meteliksizler.oyun.ui.game.ConnectionBanner
-import com.meteliksizler.oyun.ui.game.GameFullscreenEffect
+import com.meteliksizler.oyun.platform.GameFullscreenEffect
 import com.meteliksizler.oyun.ui.game.GiftBurstView
 import com.meteliksizler.oyun.ui.game.GiftDialog
 import com.meteliksizler.oyun.ui.game.LeaveDialog

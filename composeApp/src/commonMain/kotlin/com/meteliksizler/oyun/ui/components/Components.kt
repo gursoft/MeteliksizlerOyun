@@ -42,6 +42,8 @@ import com.meteliksizler.oyun.data.OkeyRef
 import com.meteliksizler.oyun.data.Tile
 import com.meteliksizler.oyun.game.OkeyLogic
 import com.meteliksizler.oyun.ui.theme.Brand
+import com.meteliksizler.oyun.resources.Res
+import com.meteliksizler.oyun.resources.logo_shield
 
 const val TILE_RATIO = 1.38f
 
@@ -221,7 +223,7 @@ fun BrandLogo(modifier: Modifier = Modifier, compact: Boolean = false) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         val h = if (compact) 38.dp else 60.dp
         androidx.compose.foundation.Image(
-            painter = org.jetbrains.compose.resources.painterResource(com.meteliksizler.oyun.resources.Res.drawable.logo_shield),
+            painter = org.jetbrains.compose.resources.painterResource(Res.drawable.logo_shield),
             contentDescription = "Meteliksizler Oyun",
             modifier = Modifier.height(h),
             contentScale = ContentScale.Fit,

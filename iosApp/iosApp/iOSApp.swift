@@ -13,11 +13,40 @@ struct iOSApp: App {
     }
 }
 
-/// Kotlin tarafındaki kök denetleyiciyi (yön kilidi + Compose ekranı) SwiftUI'ye taşır.
+/// Kök denetleyiciyi (yön kilidi + Compose ekranı) SwiftUI'ye taşır.
 struct ComposeRootView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController()
+        RootViewController()
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+}
+
+/// Compose ekranını alt denetleyici olarak taşır. Oyun masasında (Kotlin: OrientationControl)
+/// ekranı yataya kilitler ve durum çubuğunu gizler.
+final class RootViewController: UIViewController {
+    private let compose: UIViewController = MainViewControllerKt.MainViewController()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(red: 0x07 / 255.0, green: 0x13 / 255.0, blue: 0x0E / 255.0, alpha: 1)
+        addChild(compose)
+        compose.view.frame = view.bounds
+        compose.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(compose.view)
+        compose.didMove(toParent: self)
+        OrientationControl.shared.root = self
+    }
+
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        OrientationControl.shared.landscapeLocked ? .landscape : .allButUpsideDown
+    }
+
+    override var shouldAutorotate: Bool { true }
+
+    override var prefersStatusBarHidden: Bool { OrientationControl.shared.statusBarHidden }
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    override var prefersHomeIndicatorAutoHidden: Bool { OrientationControl.shared.statusBarHidden }
 }
