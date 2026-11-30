@@ -1,4 +1,4 @@
-# Meteliksizler Oyun — Android (native, WebView yok)
+# Meteliksizler Oyun — Android + iOS (Compose Multiplatform, WebView yok)
 
 Kotlin + Jetpack Compose ile yazılmış istemci: 101 Okey, Klasik Okey, Pişti, İhaleli Batak, Satranç, Tavla, Mangala ve 8 Top Bilardo. Web sitesiyle **aynı hesapları, aynı salonları ve aynı Node.js oyun odalarını** kullanır; webden ve telefondan oynayanlar aynı masaya oturur.
 
@@ -7,7 +7,7 @@ Kotlin + Jetpack Compose ile yazılmış istemci: 101 Okey, Klasik Okey, Pişti,
 | Katman | Kullanılan |
 |---|---|
 | Giriş / kayıt / lobi / masa aç / masaya otur | `api/mobile/*.php` (JSON + Bearer token) |
-| Oyun hamleleri, sohbet, ikram | Socket.IO (`io.socket:socket.io-client:2.1.1`) → `api/mobile/socket/` → mevcut `api/socket-io.php` köprüsü → Node.js `127.0.0.1:3001` |
+| Oyun hamleleri, sohbet, ikram | Socket.IO (uygulamadaki ortak Engine.IO v4 uzun-yoklama istemcisi, `net/Socket.kt`) → `api/mobile/socket/` → mevcut `api/socket-io.php` köprüsü → Node.js `127.0.0.1:3001` |
 | Socket kimliği | PHP `socket_token()` (web ile aynı HMAC imzası). `SOCKET_TOKEN_SECRET` uygulamada **yoktur**. |
 
 Uygulama web istemcisinin (`game101.js`) gönderdiği olayların aynısını gönderir: `join_table`, `draw_deck`, `take_discard`, `respond_side_discard_101`, `open_101`, `add_groups_101`, `layoff_101`, `finish_101`, `discard_tile`, `start_game`, `add_bot`, `remove_bot`, `send_chat`, `send_gift`, `report_user`, `leave_table`.
@@ -29,20 +29,57 @@ Kontrol: tarayıcıda aşağıdaki adres `0{"sid":"...` ile başlayan bir Engine
 https://meteliksizler.com/api/mobile/socket/?EIO=4&transport=polling
 ```
 
+## Proje yapısı
+
+```
+composeApp/
+  src/commonMain   ekranlar, oyun mantığı, API, Socket.IO istemcisi (iki platform ortak)
+  src/androidMain  MainActivity, Media3 radyo servisi, Android'e özel parçalar
+  src/iosMain      iOS giriş noktası, AVPlayer radyo, resim seçici, yön kilidi
+iosApp/            Xcode projesi tanımı (XcodeGen: project.yml), Swift giriş noktası
+```
+
+Sunucu adresi `composeApp/src/commonMain/kotlin/com/meteliksizler/oyun/platform/Platform.kt` içindeki `AppConfig.BASE_URL` alanındadır.
+
 ## Derleme
 
-1. Android Studio (Ladybug veya üstü) → **Open** → `android-app` klasörü.
-2. Gradle senkronizasyonu bitince **Run ▶** (cihaz veya emülatör, Android 7.0+).
-3. Sunucu adresi `app/build.gradle.kts` içindeki `BASE_URL` alanındadır.
+### Android
+
+1. Android Studio (Ladybug veya üstü) → **Open** → proje klasörü.
+2. Gradle senkronizasyonu bitince `composeApp` yapılandırmasıyla **Run ▶** (Android 7.0+).
 
 Yayın APK/AAB: **Build → Generate Signed App Bundle / APK**. Anahtar dosyasını (`.jks`) projeye koymayın.
+
+### iOS (Windows'tan, GitHub Actions ile)
+
+Mac gerekmez. Her `push` işleminde `.github/workflows/build.yml` çalışır ve iki dosya üretir:
+
+- **Android APK** (`Meteliksizler-android-debug`)
+- **İmzasız iOS IPA** (`Meteliksizler-ios-unsigned-ipa`)
+
+İndirme: GitHub → **Actions** → son çalışma → sayfanın altındaki **Artifacts**.
+
+İmzasız IPA'yı iPhone'a kurmak için (ücretsiz Apple ID yeterli):
+
+1. Windows'a [Sideloadly](https://sideloadly.io) kurun. iTunes ve iCloud'un Apple sitesinden indirilen (Microsoft Store olmayan) sürümleri gerekir.
+2. iPhone'u USB ile bağlayın, IPA'yı Sideloadly'ye sürükleyin, Apple ID'nizi yazın, **Start**.
+3. iPhone'da **Ayarlar → Genel → VPN ve Aygıt Yönetimi** bölümünden geliştiriciye güvenin.
+4. iOS 16+ için **Ayarlar → Gizlilik ve Güvenlik → Geliştirici Modu**'nu açın.
+
+Ücretsiz Apple ID ile kurulan uygulama **7 günde bir** yeniden imzalanmalıdır. Sideloadly ile tekrar kurmak yeterlidir, veriler silinmez.
+
+Mac'te yerel derleme: `brew install xcodegen && cd iosApp && xcodegen generate && open iosApp.xcodeproj`.
+
+### Derleme kayıtları
+
+Her çalışmanın kaydı `ci-logs-android` ve `ci-logs-ios` dallarına yazılır (`status.txt`, `errors.txt`, tam kayıtlar).
 
 ## Ekranlar
 
 - Giriş / Kayıt (web hesabıyla aynı bilgiler)
 - Ana sayfa: profil, puan, coin, bütün oyunlar
 - Lobi: salon sekmeleri, canlı masa listesi (8 sn'de bir yenilenir), koltuk seçerek oturma, şifreli masa, masa açma (el sayısı, süre, tekli/eşli, şifre, bot, seyirci, sohbet)
-- Masa (yatay, tam ekran):
+- Masa (yatay, tam ekran; iOS'ta da yatay kilit):
   - 2×14 ahşap ıstaka, sürükle-bırak ile dizme
   - Desteden / yandan taşı ıstakada istenen yuvaya sürükleyerek çekme (dokununca ilk boş yuvaya)
   - Taşı **AT** alanına sürükle = at, **göstergeye** sürükle = bitir, **pere** sürükle = işle
