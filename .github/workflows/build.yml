@@ -114,6 +114,7 @@ jobs:
           test -n "$APP"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && find Payload -maxdepth 4 | sort) > ci-logs/ipa-contents.log
           cd "$RUNNER_TEMP/ipa" && zip -qry Meteliksizler-unsigned.ipa Payload
           ls -la "$RUNNER_TEMP/ipa"
 

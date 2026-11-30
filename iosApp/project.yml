@@ -31,6 +31,9 @@ targets:
         FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
         OTHER_LDFLAGS: "$(inherited) -framework ComposeApp"
         CODE_SIGN_STYLE: Automatic
+        # Çökme kayıtlarında fonksiyon adları görünsün
+        STRIP_INSTALLED_PRODUCT: NO
+        DEAD_CODE_STRIPPING: NO
         DEVELOPMENT_TEAM: ""
     preBuildScripts:
       - name: Compile Kotlin Framework
