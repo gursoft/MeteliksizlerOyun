@@ -52,8 +52,11 @@ private const val CRASH_KEY = "meteliksizler.last_crash"
  * bir sonraki açılışta ekranda gösterilir (Mac/Xcode olmadan hata ayıklamak için).
  */
 @OptIn(ExperimentalNativeApi::class)
+private var previousHook: ReportUnhandledExceptionHook? = null
+
+@OptIn(ExperimentalNativeApi::class)
 private fun installCrashRecorder() {
-    val previous = setUnhandledExceptionHook { t ->
+    previousHook = setUnhandledExceptionHook { t ->
         runCatching {
             val text = buildString {
                 append(t::class.qualifiedName ?: "Hata").append(": ").append(t.message ?: "").append("\n\n")
@@ -63,7 +66,7 @@ private fun installCrashRecorder() {
             defaults.setObject(text.take(20_000), CRASH_KEY)
             defaults.synchronize()
         }
-        previous?.invoke(t)
+        previousHook?.invoke(t)
     }
 }
 
