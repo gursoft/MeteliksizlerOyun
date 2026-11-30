@@ -1,5 +1,7 @@
 package com.meteliksizler.oyun.json
 
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -75,7 +77,12 @@ class JSONObject() {
     override fun hashCode(): Int = map.hashCode()
 
     companion object {
-        /** org.json'daki JSONObject.NULL karşılığı. */
+        /**
+         * org.json'daki JSONObject.NULL karşılığı.
+         * Objective-C'de NULL bir makro olduğu için iOS başlığında farklı adla dışa aktarılır.
+         */
+        @OptIn(ExperimentalObjCName::class)
+        @ObjCName("jsonNull")
         val NULL: Any = JsonNullValue
     }
 }
