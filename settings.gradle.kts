@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "MeteliksizlerOyun"
-include(":app")
+include(":composeApp")

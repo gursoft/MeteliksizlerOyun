@@ -1,0 +1,132 @@
+name: Derleme (Android APK + iOS IPA)
+
+on:
+  push:
+    branches-ignore:
+      - 'ci-logs-**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: APK derle
+        run: |
+          mkdir -p ci-logs
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew :composeApp:assembleDebug --stacktrace 2>&1 | tee ci-logs/android.log
+
+      - name: APK'yı yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Meteliksizler-android-debug
+          path: composeApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Derleme kaydını ci-logs-android dalına yaz
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          JOB_STATUS: ${{ job.status }}
+        run: bash .github/scripts/publish-logs.sh ci-logs-android
+
+  ios:
+    name: iOS IPA (imzasız)
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Kotlin/Native önbelleği
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: konan-${{ runner.os }}-
+
+      - name: Xcode seç
+        run: |
+          mkdir -p ci-logs
+          ls -d /Applications/Xcode*.app | tee ci-logs/xcode-list.log
+          for v in 16.2 16.1 16.3 16.4 16.0; do
+            if [ -d "/Applications/Xcode_$v.app" ]; then
+              sudo xcode-select -s "/Applications/Xcode_$v.app"
+              break
+            fi
+          done
+          xcodebuild -version | tee -a ci-logs/xcode-list.log
+
+      - name: Kotlin kodunu iOS için derle (hızlı kontrol)
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew :composeApp:compileKotlinIosArm64 --stacktrace 2>&1 | tee ci-logs/ios-kotlin.log
+
+      - name: Xcode projesini oluştur (XcodeGen)
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          cd iosApp && xcodegen generate
+
+      - name: Arşivle (imzasız)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Meteliksizler.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            archive 2>&1 | tee ci-logs/ios-xcode.log
+
+      - name: IPA paketle
+        run: |
+          APP=$(find "$RUNNER_TEMP/Meteliksizler.xcarchive/Products/Applications" -maxdepth 1 -name '*.app' | head -n 1)
+          test -n "$APP"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa" && zip -qry Meteliksizler-unsigned.ipa Payload
+          ls -la "$RUNNER_TEMP/ipa"
+
+      - name: IPA'yı yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Meteliksizler-ios-unsigned-ipa
+          path: ${{ runner.temp }}/ipa/Meteliksizler-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Derleme kaydını ci-logs-ios dalına yaz
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          JOB_STATUS: ${{ job.status }}
+        run: bash .github/scripts/publish-logs.sh ci-logs-ios

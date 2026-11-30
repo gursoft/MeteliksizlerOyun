@@ -4,7 +4,11 @@
 /.idea/
 .DS_Store
 /build/
-/app/build/
+/composeApp/build/
+/iosApp/build/
+/iosApp/*.xcodeproj
+xcuserdata/
+*.xcworkspace/xcuserdata/
 /captures
 .externalNativeBuild
 .cxx
