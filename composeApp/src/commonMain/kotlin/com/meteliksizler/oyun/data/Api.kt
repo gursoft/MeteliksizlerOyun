@@ -19,7 +19,20 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
 
-class ApiException(message: String, val status: Int) : Exception(message)
+class ApiException(
+    message: String,
+    val status: Int,
+    /** Sunucunun makine tarafından okunur hata kodu (ör. "email_unverified"). */
+    val code: String? = null,
+    /** email_unverified durumunda doğrulanacak adres. */
+    val email: String? = null,
+) : Exception(message)
+
+/** Kayıt sonucu: ya doğrudan oturum açılır ya da e-posta doğrulaması beklenir. */
+sealed interface RegisterResult {
+    data class LoggedIn(val auth: AuthPayload) : RegisterResult
+    data class VerificationRequired(val email: String, val message: String) : RegisterResult
+}
 
 /** PHP "api/mobile" klasöründeki uç noktalar için istemci. */
 class Api(private val session: Session) {
@@ -86,7 +99,10 @@ class Api(private val session: Session) {
         } catch (e: Exception) {
             throw ApiException("Sunucu beklenmeyen bir yanıt verdi ($code).", code)
         }
-        if (!json.optBoolean("ok")) throw ApiException(json.optStr("error", "İşlem tamamlanamadı."), code)
+        if (!json.optBoolean("ok")) throw ApiException(
+            json.optStr("error", "İşlem tamamlanamadı."), code,
+            code = json.optStrOrNull("code"), email = json.optStrOrNull("email"),
+        )
         return json
     }
 
@@ -127,7 +143,18 @@ class Api(private val session: Session) {
             auth = false,
         ).optStr("message")
 
-    suspend fun register(username: String, email: String, password: String, confirm: String): AuthPayload {
+    /** Üyelik e-posta doğrulama kodu; başarılıysa oturum açılır. */
+    suspend fun verifyEmail(email: String, code: String): AuthPayload {
+        val json = call("api/mobile/verify_email.php", JSONObject().put("email", email).put("code", code), auth = false)
+        session.lastEmail = email
+        return storeAuth(json)
+    }
+
+    /** Aktivasyon kodunu yeniden gönderir; sunucu mesajını döner. */
+    suspend fun resendVerification(email: String): String =
+        call("api/mobile/resend_verification.php", JSONObject().put("email", email), auth = false).optStr("message")
+
+    suspend fun register(username: String, email: String, password: String, confirm: String): RegisterResult {
         val json = call(
             "api/mobile/register.php",
             JSONObject()
@@ -139,7 +166,10 @@ class Api(private val session: Session) {
             auth = false,
         )
         session.lastEmail = email
-        return storeAuth(json)
+        if (json.optBoolean("verificationRequired")) {
+            return RegisterResult.VerificationRequired(json.optStr("email", email), json.optStr("message"))
+        }
+        return RegisterResult.LoggedIn(storeAuth(json))
     }
 
     /** Oturumu doğrular ve 2 saatlik taze socket anahtarı üretir. */

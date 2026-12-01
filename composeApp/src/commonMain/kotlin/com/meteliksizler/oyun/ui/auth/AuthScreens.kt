@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteliksizler.oyun.MetelikApp
 import com.meteliksizler.oyun.data.ApiException
+import com.meteliksizler.oyun.data.RegisterResult
 import com.meteliksizler.oyun.ui.components.BrandBackground
 import com.meteliksizler.oyun.ui.components.BrandLogo
 import com.meteliksizler.oyun.ui.components.GoldButton
@@ -168,7 +169,7 @@ private fun ErrorBox(text: String?) {
 }
 
 @Composable
-fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit, onForgotPassword: () -> Unit = {}) {
+fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit, onForgotPassword: () -> Unit = {}, onVerifyEmail: (String) -> Unit = {}) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -187,6 +188,11 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit, onForgotPassword
                 app.auth = app.api.login(email.trim(), password)
                 onLoggedIn()
             } catch (e: ApiException) {
+                if (e.code == "email_unverified") {
+                    showToast(e.message, long = true)
+                    onVerifyEmail(e.email ?: email.trim())
+                    return@launch
+                }
                 error = e.message
             } finally { loading = false }
         }
@@ -215,7 +221,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit, onForgotPassword
 }
 
 @Composable
-fun RegisterScreen(onRegistered: () -> Unit, onBack: () -> Unit) {
+fun RegisterScreen(onRegistered: () -> Unit, onBack: () -> Unit, onVerifyEmail: (String) -> Unit = {}) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -240,8 +246,13 @@ fun RegisterScreen(onRegistered: () -> Unit, onBack: () -> Unit) {
         loading = true
         scope.launch {
             try {
-                app.auth = app.api.register(username.trim(), email.trim(), password, confirm)
-                onRegistered()
+                when (val result = app.api.register(username.trim(), email.trim(), password, confirm)) {
+                    is RegisterResult.LoggedIn -> { app.auth = result.auth; onRegistered() }
+                    is RegisterResult.VerificationRequired -> {
+                        showToast(result.message, long = true)
+                        onVerifyEmail(result.email)
+                    }
+                }
             } catch (e: ApiException) {
                 error = e.message
             } finally { loading = false }
@@ -372,6 +383,81 @@ fun ForgotPasswordScreen(onDone: () -> Unit, onBack: () -> Unit) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Text("Şifreni hatırladın mı?", color = Brand.Muted, fontSize = 14.sp)
+            TextButton(onClick = onBack) { Text("Giriş yap", color = Brand.Gold, fontWeight = FontWeight.Bold) }
+        }
+    }
+}
+
+/**
+ * Üyelik aktivasyonu: e-postaya gelen 6 haneli kod girilir, doğrulanınca oturum açılır.
+ */
+@Composable
+fun VerifyEmailScreen(initialEmail: String, onVerified: () -> Unit, onBack: () -> Unit) {
+    val app = LocalApp.current
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    var email by rememberSaveable { mutableStateOf(initialEmail) }
+    var code by rememberSaveable { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var resending by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
+
+    fun verify() {
+        if (loading) return
+        error = when {
+            !EMAIL_REGEX.matches(email.trim()) -> "Geçerli bir e-posta adresi yazın."
+            code.length != 6 -> "E-postanıza gelen 6 haneli kodu yazın."
+            else -> null
+        }
+        if (error != null) return
+        focus.clearFocus()
+        loading = true
+        scope.launch {
+            try {
+                app.auth = app.api.verifyEmail(email.trim(), code)
+                showToast("E-posta adresiniz doğrulandı. Hoş geldiniz!")
+                onVerified()
+            } catch (e: ApiException) {
+                error = e.message
+            } finally { loading = false }
+        }
+    }
+
+    fun resend() {
+        if (resending) return
+        if (!EMAIL_REGEX.matches(email.trim())) { error = "Geçerli bir e-posta adresi yazın."; return }
+        resending = true; error = null
+        scope.launch {
+            try {
+                info = app.api.resendVerification(email.trim())
+            } catch (e: ApiException) {
+                error = e.message
+            } finally { resending = false }
+        }
+    }
+
+    AuthCard {
+        Text("E-postanı doğrula", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Brand.Cream)
+        Spacer(Modifier.height(4.dp))
+        Text("Hesabını etkinleştirmek için e-postana gelen 6 haneli kodu yaz. Spam klasörünü de kontrol et.", color = Brand.Muted, fontSize = 14.sp)
+        Spacer(Modifier.height(18.dp))
+        ErrorBox(error)
+        info?.let {
+            Text(it, color = Brand.Success, fontSize = 13.sp)
+            Spacer(Modifier.height(12.dp))
+        }
+        AuthField(email, { email = it }, "E-posta", KeyboardType.Email, ImeAction.Next, { focus.moveFocus(FocusDirection.Down) })
+        Spacer(Modifier.height(12.dp))
+        AuthField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, "6 haneli kod", KeyboardType.NumberPassword, ImeAction.Done, { verify() })
+        Spacer(Modifier.height(20.dp))
+        GoldButton("Hesabımı Etkinleştir", onClick = { verify() }, modifier = Modifier.fillMaxWidth(), loading = loading)
+        Spacer(Modifier.height(6.dp))
+        TextButton(onClick = { resend() }, modifier = Modifier.fillMaxWidth(), enabled = !resending) {
+            Text(if (resending) "Gönderiliyor…" else "Kodu tekrar gönder", color = Brand.Gold, fontWeight = FontWeight.Bold)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text("Farklı hesapla mı gireceksin?", color = Brand.Muted, fontSize = 14.sp)
             TextButton(onClick = onBack) { Text("Giriş yap", color = Brand.Gold, fontWeight = FontWeight.Bold) }
         }
     }

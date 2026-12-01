@@ -20,6 +20,7 @@ import com.meteliksizler.oyun.ui.auth.ForgotPasswordScreen
 import com.meteliksizler.oyun.ui.auth.LoginScreen
 import com.meteliksizler.oyun.ui.auth.RegisterScreen
 import com.meteliksizler.oyun.ui.auth.SplashScreen
+import com.meteliksizler.oyun.ui.auth.VerifyEmailScreen
 import com.meteliksizler.oyun.ui.games.TableRouter
 import com.meteliksizler.oyun.ui.home.HomeNav
 import com.meteliksizler.oyun.ui.home.HomeScreen
@@ -88,13 +89,30 @@ private fun AppNavHost(nav: NavHostController) {
                 onLoggedIn = { goHome() },
                 onRegister = { nav.navigate("register") },
                 onForgotPassword = { nav.navigate("forgot_password") },
+                onVerifyEmail = { email -> nav.navigate("verify_email?email=${urlEncode(email)}") },
+            )
+        }
+        composable(
+            "verify_email?email={email}",
+            arguments = listOf(navArgument("email") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) { entry ->
+            VerifyEmailScreen(
+                initialEmail = entry.arguments?.getString("email").orEmpty(),
+                onVerified = { goHome() },
+                onBack = { nav.popBackStack() },
             )
         }
         composable("forgot_password") {
             ForgotPasswordScreen(onDone = { nav.popBackStack() }, onBack = { nav.popBackStack() })
         }
         composable("register") {
-            RegisterScreen(onRegistered = { goHome() }, onBack = { nav.popBackStack() })
+            RegisterScreen(
+                onRegistered = { goHome() },
+                onBack = { nav.popBackStack() },
+                onVerifyEmail = { email ->
+                    nav.navigate("verify_email?email=${urlEncode(email)}") { popUpTo("login") }
+                },
+            )
         }
         composable("home?tab={tab}", arguments = listOf(navArgument("tab") { type = NavType.StringType; nullable = true; defaultValue = null })) { entry ->
             HomeScreen(homeNav, initialTab = entry.arguments?.getString("tab"))
