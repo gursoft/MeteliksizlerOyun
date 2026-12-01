@@ -17,6 +17,10 @@ object OkeyLogic {
     fun isActualOkey(tile: Tile?, okey: OkeyRef?): Boolean =
         tile != null && okey != null && !tile.isFalseOkey && tile.color == okey.color && tile.value == okey.value
 
+    /** Çiftlerde joker: gerçek okey veya gösterilen gösterge taşı. */
+    fun isPairJoker(tile: Tile?, okey: OkeyRef?): Boolean =
+        tile != null && (isActualOkey(tile, okey) || (okey != null && tile.id in okey.pairJokerIds))
+
     private fun normalized(tile: Tile, okey: OkeyRef?): Pair<String, Int> =
         if (tile.isFalseOkey && okey != null) okey.color to okey.value else tile.color to tile.value
 
@@ -69,8 +73,8 @@ object OkeyLogic {
 
     fun validPair(tiles: List<Tile>, okey: OkeyRef?): Boolean {
         if (tiles.size != 2) return false
+        if (tiles.any { isPairJoker(it, okey) }) return true
         val n = tiles.map { nAnalysis(it, okey) }
-        if (n.any { it.joker }) return true
         return n[0].color == n[1].color && n[0].value == n[1].value
     }
 
@@ -311,7 +315,7 @@ object OkeyLogic {
         val jokers = ArrayList<Tile>()
         val buckets = LinkedHashMap<String, Pair<Pair<String, Int>, MutableList<Tile>>>()
         for (tile in hand) {
-            if (isActualOkey(tile, okey)) { jokers.add(tile); continue }
+            if (isPairJoker(tile, okey)) { jokers.add(tile); continue }
             val n = normalized(tile, okey)
             buckets.getOrPut("${n.first}:${n.second}") { n to ArrayList() }.second.add(tile)
         }

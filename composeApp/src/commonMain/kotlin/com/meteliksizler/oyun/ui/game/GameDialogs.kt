@@ -146,7 +146,7 @@ fun SideTakeConfirmDialog(opened: Boolean, onConfirm: () -> Unit, onDismiss: () 
                 if (opened)
                     "Aldığınız taşı bu sırada masadaki uygun bir pere işlemeniz gerekir. Rakip daha önce çifte gideceğini bildirdiyse taşı alamazsınız."
                 else
-                    "Bu tur per veya çift açabilirsiniz. Açmadan taş atarsanız bu el boyunca çifte gidiyor sayılırsınız. Rakip çifte gittiyse sizden de çift onayı istenir.",
+                    "Bu tur per veya çift açabilirsiniz. Açmadan taş atarsanız bu el boyunca çifte gidiyor sayılırsınız; çift açamadan el biterse 202 ceza yazılır. Rakip çifte gittiyse sizden de çift onayı istenir.",
                 color = Brand.Cream,
             )
         },

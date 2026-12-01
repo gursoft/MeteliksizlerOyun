@@ -174,7 +174,11 @@ data class Tile(
     }
 }
 
-data class OkeyRef(val color: String, val value: Int) {
+/**
+ * Okey taşı. [pairJokerIds]: 101'de göstergeyi gösteren oyuncunun gösterdiği taş;
+ * yalnız çift doğrulamasında joker sayılır (perlerde normal taştır).
+ */
+data class OkeyRef(val color: String, val value: Int, val pairJokerIds: Set<Int> = emptySet()) {
     companion object {
         fun parse(o: JSONObject?): OkeyRef? =
             if (o == null || !o.has("color")) null else OkeyRef(o.optStr("color"), o.optInt("value"))
@@ -235,6 +239,8 @@ data class MeView(
     val layoffRemainingThisTurn: Int,
     val roundPenalty: Int,
     val shownIndicator: Boolean,
+    /** 101: bu el gösterilen gösterge taşı (çiftlerde joker). */
+    val shownIndicatorTileId: Int? = null,
 )
 
 data class ScoreRow(
@@ -334,6 +340,7 @@ data class GameState(
                 layoffRemainingThisTurn = meJson.optInt("layoffRemainingThisTurn", 2),
                 roundPenalty = meJson.optInt("roundPenalty"),
                 shownIndicator = meJson.optBoolean("shownIndicator"),
+                shownIndicatorTileId = meJson.optIntOrNull("shownIndicatorTileId")?.takeIf { it > 0 },
             )
             val winnerJson = o.optJSONObject("winner")
             val winner = winnerJson?.let { w ->
@@ -384,7 +391,8 @@ data class GameState(
                 turnDeadline = o.optLongOrNull("turnDeadline")?.takeIf { it > 0 },
                 deckCount = o.optInt("deckCount"),
                 indicator = Tile.parse(o.optJSONObject("indicator")),
-                okey = OkeyRef.parse(o.optJSONObject("okey")),
+                okey = OkeyRef.parse(o.optJSONObject("okey"))
+                    ?.let { ok -> me.shownIndicatorTileId?.let { ok.copy(pairJokerIds = setOf(it)) } ?: ok },
                 lastDiscard = Tile.parse(o.optJSONObject("lastDiscard")),
                 lastDiscardBySeat = o.optIntOrNull("lastDiscardBySeat"),
                 tableMelds = o.optJSONArray("tableMelds").mapObjects { m ->
