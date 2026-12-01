@@ -115,6 +115,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
           (cd "$RUNNER_TEMP/ipa" && find Payload -maxdepth 4 | sort) > ci-logs/ipa-contents.log
+          plutil -p "$APP/Info.plist" | tee ci-logs/ipa-info-plist.log
+          grep -q CADisableMinimumFrameDurationOnPhone ci-logs/ipa-info-plist.log
+          grep -q UIBackgroundModes ci-logs/ipa-info-plist.log
           cd "$RUNNER_TEMP/ipa" && zip -qry Meteliksizler-unsigned.ipa Payload
           ls -la "$RUNNER_TEMP/ipa"
 

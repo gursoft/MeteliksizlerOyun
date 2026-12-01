@@ -82,7 +82,8 @@ fun MainViewController(): UIViewController {
         installCrashRecorder()
     }
     val savedCrash = NSUserDefaults.standardUserDefaults.stringForKey(CRASH_KEY)
-    return ComposeUIViewController {
+    // Info.plist ayarları doğru olsa bile denetim uygulamayı kapatmasın.
+    return ComposeUIViewController(configure = { enforceStrictPlistSanityCheck = false }) {
         var crash by remember { mutableStateOf(savedCrash) }
         val shown = crash
         if (shown != null) {
