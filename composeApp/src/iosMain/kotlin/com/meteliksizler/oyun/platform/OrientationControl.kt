@@ -43,9 +43,12 @@ object OrientationControl {
     private fun apply(preferred: UIInterfaceOrientationMask, legacy: Long) {
         val vc = root
         vc?.setNeedsStatusBarAppearanceUpdate()
+        // SwiftUI barındırıcısı (pencerenin kök denetleyicisi) da yön tercihini yeniden sorsun.
+        val windowRoot = vc?.view?.window?.rootViewController
         val major = NSProcessInfo.processInfo.operatingSystemVersion.useContents { majorVersion }
         if (major >= 16) {
             vc?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            windowRoot?.setNeedsUpdateOfSupportedInterfaceOrientations()
             val scene = vc?.view?.window?.windowScene
                 ?: UIApplication.sharedApplication.connectedScenes.firstOrNull { it is UIWindowScene } as? UIWindowScene
             scene?.requestGeometryUpdateWithPreferences(UIWindowSceneGeometryPreferencesIOS(interfaceOrientations = preferred), errorHandler = null)

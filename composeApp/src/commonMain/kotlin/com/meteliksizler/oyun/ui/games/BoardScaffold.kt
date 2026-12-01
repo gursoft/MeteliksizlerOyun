@@ -105,6 +105,8 @@ fun BoardScaffold(
     background: Brush = Brand.feltBrush,
     extraInfo: (BoardCommon) -> String? = { null },
     playerExtra: (BoardPlayer, BoardCommon) -> String? = { _, _ -> null },
+    /** Avatarın altına çizilecek küçük rozet (ör. bilardoda düz/parçalı top). */
+    avatarBadge: @Composable (BoardPlayer) -> Unit = {},
     content: @Composable BoxScope.(BoardCommon, Long) -> Unit,
 ) {
     val app = LocalApp.current
@@ -148,12 +150,18 @@ fun BoardScaffold(
                     c?.let { common ->
                         val seats = (1..common.requiredPlayers).toList()
                         seats.forEach { seat ->
-                            PlayerChip(vm, common, seat, now, playerExtra, onGift = { giftTarget = it }, onReport = { reportTarget = it })
+                            PlayerChip(vm, common, seat, now, playerExtra, avatarBadge, onGift = { giftTarget = it }, onReport = { reportTarget = it })
                         }
                     }
                 }
                 Spacer(Modifier.width(8.dp))
                 com.meteliksizler.oyun.ui.components.EquipToggle(vm)
+                Spacer(Modifier.width(6.dp))
+                com.meteliksizler.oyun.ui.game.GiftPickerButton(
+                    players = c?.players.orEmpty().filter { !it.isBot }.map { it.id to it.username },
+                    myUserId = c?.meId ?: 0,
+                    onPick = { id, _ -> giftTarget = c?.players?.firstOrNull { it.id == id } },
+                )
                 Spacer(Modifier.width(6.dp))
                 CoinBadge(vm.wallet)
                 Spacer(Modifier.width(6.dp))
@@ -206,6 +214,7 @@ fun BoardScaffold(
         )
     }
     giftTarget?.let { t -> GiftDialog(vm, t.id, t.username, onDismiss = { giftTarget = null }) }
+    com.meteliksizler.oyun.ui.game.EquipmentChoiceDialog(vm)
     reportTarget?.let { t ->
         ReportDialog(t.username, onSubmit = { reason, details -> vm.report(t.id, reason, details) { reportTarget = null } }, onDismiss = { reportTarget = null })
     }
@@ -226,6 +235,7 @@ private fun PlayerChip(
     seat: Int,
     now: Long,
     playerExtra: (BoardPlayer, BoardCommon) -> String?,
+    avatarBadge: @Composable (BoardPlayer) -> Unit,
     onGift: (BoardPlayer) -> Unit,
     onReport: (BoardPlayer) -> Unit,
 ) {
@@ -261,6 +271,7 @@ private fun PlayerChip(
                             contentAlignment = Alignment.Center,
                         ) { Text(ceil(left).toInt().toString(), color = Color(0xFF2A1A00), fontSize = 8.sp, fontWeight = FontWeight.Black) }
                     }
+                    Box(Modifier.align(Alignment.BottomStart).offset((-4).dp, 5.dp)) { avatarBadge(p) }
                 }
                 Spacer(Modifier.width(6.dp))
                 Column {

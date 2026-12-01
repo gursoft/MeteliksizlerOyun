@@ -29,6 +29,9 @@ class ApiException(
 ) : Exception(message)
 
 /** Kayıt sonucu: ya doğrudan oturum açılır ya da e-posta doğrulaması beklenir. */
+/** Yönetim panelinden gönderilen toplu bildirim. */
+data class Broadcast(val id: Int, val title: String, val message: String, val actionUrl: String?)
+
 sealed interface RegisterResult {
     data class LoggedIn(val auth: AuthPayload) : RegisterResult
     data class VerificationRequired(val email: String, val message: String) : RegisterResult
@@ -327,6 +330,15 @@ class Api(private val session: Session) {
     suspend fun markNotification(id: Int?): Counters {
         val body = if (id == null) JSONObject().put("action", "read_all") else JSONObject().put("action", "read").put("id", id)
         return counters(call("api/mobile/notifications.php", body))
+    }
+
+    /** Yönetim panelinden gönderilen okunmamış en yeni toplu bildirim. */
+    suspend fun latestBroadcast(): Pair<Broadcast?, Counters> {
+        val j = call("api/mobile/broadcasts.php")
+        val b = j.optJSONObject("broadcast")?.let {
+            Broadcast(it.optInt("id"), it.optStr("title"), it.optStr("message"), it.optStrOrNull("actionUrl"))
+        }
+        return b to counters(j)
     }
 
     /** status null ise yalnız sayaçları ve "görüldü" bilgisini günceller. */

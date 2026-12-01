@@ -218,6 +218,14 @@ fun GameScreen(tableId: Int, onExit: (String?) -> Unit, onLogout: (String) -> Un
                             RoundIcon(onClick = { chatOpen = true; vm.chatOpen = true }) { Icon(Icons.AutoMirrored.Rounded.Chat, "Sohbet", tint = Brand.Cream) }
                         }
                     }
+                    state?.let { s ->
+                        GiftPickerButton(
+                            players = s.players.filter { !it.isBot }.map { it.id to it.username },
+                            myUserId = s.me.id,
+                            onPick = { id, _ -> giftTarget = s.players.firstOrNull { it.id == id } },
+                            compact = false,
+                        )
+                    }
                     SeatCard(vm, state, POS_RIGHT, now, onGift = { giftTarget = it }, onReport = { reportTarget = it })
                     MyDiscardZone(vm, state, drag, smallW)
                 }
@@ -270,6 +278,7 @@ fun GameScreen(tableId: Int, onExit: (String?) -> Unit, onLogout: (String) -> Un
             )
         }
     }
+    EquipmentChoiceDialog(vm)
     giftTarget?.let { target ->
         GiftDialog(vm, target.id, target.username, onDismiss = { giftTarget = null })
     }

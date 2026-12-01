@@ -1,6 +1,38 @@
 package com.meteliksizler.oyun
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.meteliksizler.oyun.ui.theme.Brand
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +80,7 @@ fun App(app: MetelikApp) {
             Box {
                 val nav = rememberNavController()
                 AppNavHost(nav)
+                BroadcastHost(app)
                 AppToast.Host()
             }
         }
@@ -184,6 +217,63 @@ private fun AppNavHost(nav: NavHostController) {
                 },
                 onLogout = { message -> showToast(message, long = true); goLogin() },
             )
+        }
+    }
+}
+
+
+/**
+ * Uygulama açıkken yönetim panelinden gönderilen toplu bildirimi üstte gösterir (60 sn'de bir kontrol).
+ * Her bildirim bir kez gösterilir; "Tamam" ile okundu sayılır.
+ */
+@Composable
+private fun BroadcastHost(app: MetelikApp) {
+    var current by remember { mutableStateOf<com.meteliksizler.oyun.data.Broadcast?>(null) }
+    val scope = rememberCoroutineScope()
+    val loggedIn = app.auth != null
+    LaunchedEffect(loggedIn) {
+        if (!loggedIn) return@LaunchedEffect
+        delay(4_000)
+        while (true) {
+            try {
+                val (b, counters) = app.api.latestBroadcast()
+                app.counters = counters
+                val seen = app.session.lastBroadcastId
+                if (b != null && b.id > seen && current == null) {
+                    app.session.lastBroadcastId = b.id
+                    current = b
+                }
+            } catch (_: Exception) {
+                // Ağ hatası: bir sonraki turda tekrar denenir.
+            }
+            delay(60_000)
+        }
+    }
+    val b = current ?: return
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier
+                .statusBarsPadding()
+                .padding(12.dp)
+                .widthIn(max = 460.dp)
+                .fillMaxWidth()
+                .shadow(14.dp, RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(16.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF1B2D23), Color(0xFF0D1813))))
+                .border(1.dp, Brand.Gold, RoundedCornerShape(16.dp))
+                .padding(14.dp),
+        ) {
+            Text("🔔 ${b.title}", color = Brand.GoldLight, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+            Spacer(Modifier.height(6.dp))
+            Text(b.message, color = Brand.Cream, fontSize = 14.sp)
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = {
+                    val id = b.id
+                    current = null
+                    scope.launch { runCatching { app.counters = app.api.markNotification(id) } }
+                }) { Text("Tamam", color = Brand.Gold, fontWeight = FontWeight.Bold) }
+            }
         }
     }
 }

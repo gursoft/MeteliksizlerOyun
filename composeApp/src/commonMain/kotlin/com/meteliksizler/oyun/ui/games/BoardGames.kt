@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
@@ -485,6 +486,16 @@ fun Pool8Screen(vm: BoardViewModel, onExit: (String?) -> Unit, onLogout: (String
                 p.raw.optInt("foulCount").takeIf { it > 0 }?.let { "faul $it" },
             ).joinToString(" · ").ifBlank { null }
         },
+        avatarBadge = { p ->
+            val g = p.raw.optStr("group")
+            val remaining = p.raw.optInt("remaining", -1)
+            when {
+                g.isBlank() -> Unit
+                remaining == 0 -> PoolGroupBadge(8)
+                g == "stripes" -> PoolGroupBadge(11)
+                g == "solids" -> PoolGroupBadge(3)
+            }
+        },
     ) { c, _ ->
         val raw = vm.raw ?: return@BoardScaffold
         val pool = raw.optJSONObject("pool") ?: JSONObject()
@@ -616,7 +627,40 @@ fun Pool8Screen(vm: BoardViewModel, onExit: (String?) -> Unit, onLogout: (String
                             val dx = aim.x / len
                             val dy = aim.y / len
                             val start = Offset(cue.x * sx, cue.y * sy)
-                            drawLine(Color.White.copy(alpha = 0.75f), start, Offset((cue.x + dx * 900f) * sx, (cue.y + dy * 900f) * sy), strokeWidth = 2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)))
+                            val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
+                            val hit = poolRayHit(cue.x, cue.y, dx, dy, balls)
+                            if (hit == null) {
+                                drawLine(Color.White.copy(alpha = 0.75f), start, Offset((cue.x + dx * 900f) * sx, (cue.y + dy * 900f) * sy), strokeWidth = 2f, pathEffect = dash)
+                            } else {
+                                // Beyaz topun çarpacağı yer (hayalet top)
+                                drawLine(Color.White.copy(alpha = 0.75f), start, Offset(hit.x * sx, hit.y * sy), strokeWidth = 2f, pathEffect = dash)
+                                drawCircle(Color.White.copy(alpha = 0.7f), BALL_R * sx, Offset(hit.x * sx, hit.y * sy), style = Stroke(width = 1.6f))
+                                // Hedef top: temas noktasından merkezine doğru gider
+                                val nx0 = hit.ball.x - hit.x
+                                val ny0 = hit.ball.y - hit.y
+                                val nl = hypot(nx0, ny0).takeIf { it > 0.001f } ?: 1f
+                                val nx = nx0 / nl
+                                val ny = ny0 / nl
+                                val along = dx * nx + dy * ny
+                                val objLen = 120f + 200f * along.coerceAtLeast(0f)
+                                drawLine(
+                                    Color(0xFFFFE857), Offset(hit.ball.x * sx, hit.ball.y * sy),
+                                    Offset((hit.ball.x + nx * objLen) * sx, (hit.ball.y + ny * objLen) * sy),
+                                    strokeWidth = 2.6f, pathEffect = dash,
+                                )
+                                // Beyaz top teğet yönünde sapar
+                                val tx = dx - along * nx
+                                val ty = dy - along * ny
+                                val tl = hypot(tx, ty)
+                                if (tl > 0.04f) {
+                                    val cueLen = 140f * tl
+                                    drawLine(
+                                        Color(0xD969DEFF), Offset(hit.x * sx, hit.y * sy),
+                                        Offset((hit.x + tx / tl * cueLen) * sx, (hit.y + ty / tl * cueLen) * sy),
+                                        strokeWidth = 2f, pathEffect = dash,
+                                    )
+                                }
+                            }
                             val back = 40f + 140f * power
                             // Market'ten alınan bilardo ıstakası
                             val tipGap = 18f + back
@@ -715,5 +759,54 @@ private fun animatedBalls(anim: PoolAnimation, now: Long): List<PoolBall> {
             y = (t[2] + (n[2] - t[2]) * ratio).toFloat(),
             pocketed = t[3] > 0.5 && n[3] > 0.5,
         )
+    }
+}
+
+
+/** Beyaz topun nişan doğrultusunda ilk çarpacağı top ve temas anındaki beyaz top merkezi. */
+private data class PoolHit(val ball: PoolBall, val x: Float, val y: Float)
+
+private fun poolRayHit(cx: Float, cy: Float, dx: Float, dy: Float, balls: List<PoolBall>): PoolHit? {
+    var best: PoolHit? = null
+    var bestT = Float.MAX_VALUE
+    val reach = BALL_R * 2f
+    for (b in balls) {
+        if (b.pocketed || b.number == 0) continue
+        val rx = b.x - cx
+        val ry = b.y - cy
+        val t = rx * dx + ry * dy
+        if (t <= 0f) continue
+        val px = cx + dx * t - b.x
+        val py = cy + dy * t - b.y
+        val d2 = px * px + py * py
+        if (d2 > reach * reach) continue
+        val hitT = t - kotlin.math.sqrt(reach * reach - d2)
+        if (hitT > 0f && hitT < bestT) {
+            bestT = hitT
+            best = PoolHit(b, cx + dx * hitT, cy + dy * hitT)
+        }
+    }
+    return best
+}
+
+
+/** Avatar altındaki grup rozeti: düz (1-7) / parçalı (9-15) top ya da sıra 8'e geldiyse siyah 8. */
+@Composable
+private fun PoolGroupBadge(number: Int) {
+    androidx.compose.foundation.Canvas(Modifier.size(15.dp)) {
+        val r = size.minDimension / 2f
+        val c = center
+        when {
+            number == 8 -> drawCircle(Color(0xFF111111), r, c)
+            number >= 9 -> {
+                drawCircle(Color.White, r, c)
+                clipPath(androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, r)) }) {
+                    drawRect(ballColor(number), topLeft = Offset(c.x - r, c.y - r * 0.5f), size = androidx.compose.ui.geometry.Size(r * 2, r))
+                }
+            }
+            else -> drawCircle(ballColor(number), r, c)
+        }
+        drawCircle(Color.White.copy(alpha = 0.9f), r * 0.38f, c)
+        drawCircle(Color(0xFF0D1A13), r, c, style = Stroke(width = 1.6f))
     }
 }

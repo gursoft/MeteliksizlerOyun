@@ -446,3 +446,64 @@ fun ChatSheet(vm: BaseTableViewModel, onDismiss: () -> Unit) {
         }
     }
 }
+
+
+/**
+ * Masadaki oyunculara yiyecek-içecek ısmarlama düğmesi (🎁). Dokununca kime ısmarlanacağı seçilir,
+ * ardından ürün listesi (GiftDialog) açılır. Kendiniz ve botlar listede yer almaz.
+ */
+@Composable
+fun GiftPickerButton(
+    players: List<Pair<Int, String>>,
+    myUserId: Int,
+    onPick: (Int, String) -> Unit,
+    compact: Boolean = true,
+) {
+    var open by remember { mutableStateOf(false) }
+    val others = players.filter { it.first != myUserId && it.first > 0 }
+    Box {
+        if (compact) {
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .border(1.dp, Brand.Gold.copy(alpha = 0.35f), androidx.compose.foundation.shape.CircleShape)
+                    .clickable { if (others.size == 1) onPick(others[0].first, others[0].second) else open = true },
+                contentAlignment = Alignment.Center,
+            ) { Text("🎁", fontSize = 16.sp) }
+        } else {
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .border(1.dp, Brand.Gold.copy(alpha = 0.5f), RoundedCornerShape(50))
+                    .clickable { if (others.size == 1) onPick(others[0].first, others[0].second) else open = true }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) { Text("🎁 Ismarla", color = Brand.GoldLight, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (others.isEmpty()) {
+                androidx.compose.material3.DropdownMenuItem(text = { Text("Masada ısmarlanacak oyuncu yok") }, onClick = { open = false }, enabled = false)
+            }
+            others.forEach { (id, name) ->
+                androidx.compose.material3.DropdownMenuItem(text = { Text("🎁  $name") }, onClick = { open = false; onPick(id, name) })
+            }
+        }
+    }
+}
+
+
+/** Masaya girişte: masa sahibinin mi, kendi ekipmanının mı kullanılacağı (web'deki onay penceresi). */
+@Composable
+fun EquipmentChoiceDialog(vm: BaseTableViewModel) {
+    if (!vm.askEquipmentChoice) return
+    AlertDialog(
+        onDismissRequest = { vm.chooseEquipment(false) },
+        containerColor = dialogColor,
+        title = { Text("Ekipman seçimi", fontWeight = FontWeight.ExtraBold) },
+        text = { Text("Masa sahibinin seçtiği tahta, taş, ıstaka veya kart desenini mi, yoksa kendi satın aldığınız deseni mi kullanmak istersiniz? Sonradan üst çubuktaki 🏠/🎨 düğmesiyle değiştirebilirsiniz.", color = Brand.Cream) },
+        confirmButton = { GoldButton("Kendi desenim", onClick = { vm.chooseEquipment(true) }, height = 42.dp) },
+        dismissButton = { TextButton(onClick = { vm.chooseEquipment(false) }) { Text("Masa sahibininki", color = Brand.Muted) } },
+    )
+}

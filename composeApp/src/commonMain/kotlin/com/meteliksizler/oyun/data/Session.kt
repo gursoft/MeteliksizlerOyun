@@ -13,6 +13,11 @@ class Session(private val prefs: KeyValueStore, private val deviceIdProvider: ()
         get() = prefs.getString("last_email") ?: ""
         set(value) { prefs.putString("last_email", value) }
 
+    /** Gösterilen son toplu bildirim (aynısı tekrar açılmasın). */
+    var lastBroadcastId: Int
+        get() = prefs.getInt("last_broadcast_id", 0)
+        set(value) { prefs.putInt("last_broadcast_id", value) }
+
     fun deviceId(): String = deviceIdProvider()
 
     fun clear() {
@@ -34,7 +39,11 @@ class Session(private val prefs: KeyValueStore, private val deviceIdProvider: ()
     /** Masada kendi market ekipmanımı mı kullanayım? (web'deki seçim gibi, masa başına) */
     fun useOwnEquipment(tableId: Int, userId: Int): Boolean = prefs.getBoolean("equip_own_${tableId}_$userId", false)
 
+    /** Bu masa için ekipman tercihi daha önce yapıldı mı? (Yapılmadıysa web'deki gibi sorulur.) */
+    fun hasEquipmentChoice(tableId: Int, userId: Int): Boolean = prefs.getString("equip_choice_${tableId}_$userId") != null
+
     fun setUseOwnEquipment(tableId: Int, userId: Int, value: Boolean) {
+        prefs.putString("equip_choice_${tableId}_$userId", if (value) "own" else "host")
         prefs.putBoolean("equip_own_${tableId}_$userId", value)
     }
 

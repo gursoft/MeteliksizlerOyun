@@ -80,6 +80,16 @@ abstract class BaseTableViewModel(protected val app: MetelikApp, val tableId: In
         return eq.host[type] ?: EquipStyle.default(type)
     }
 
+    /** Kendi satın aldığı ekipman ile masa sahibininki farklıysa girişte bir kez sorulur (web ile aynı). */
+    var askEquipmentChoice by mutableStateOf(false)
+
+    fun chooseEquipment(own: Boolean) {
+        askEquipmentChoice = false
+        if (equipment?.canChoose != true) return
+        useOwnEquipment = own
+        app.session.setUseOwnEquipment(tableId, myUserId, own)
+    }
+
     fun toggleOwnEquipment() {
         if (equipment?.canChoose != true) return
         useOwnEquipment = !useOwnEquipment
@@ -92,6 +102,7 @@ abstract class BaseTableViewModel(protected val app: MetelikApp, val tableId: In
                 val eq = api.tableEquipment(tableId)
                 equipment = eq
                 useOwnEquipment = eq.canChoose && app.session.useOwnEquipment(tableId, myUserId)
+                askEquipmentChoice = eq.canChoose && !app.session.hasEquipmentChoice(tableId, myUserId)
                 return
             } catch (e: ApiException) {
                 if (attempt == 0) delay(3000)
