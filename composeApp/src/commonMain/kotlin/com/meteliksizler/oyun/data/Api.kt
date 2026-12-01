@@ -115,6 +115,18 @@ class Api(private val session: Session) {
         return storeAuth(json)
     }
 
+    /** Şifremi unuttum 1. adım: e-postaya 6 haneli kod gönderilir. Sunucu mesajını döner. */
+    suspend fun requestPasswordReset(email: String): String =
+        call("api/mobile/password_reset_request.php", JSONObject().put("email", email), auth = false).optStr("message")
+
+    /** Şifremi unuttum 2. adım: kod + yeni şifre. Başarılıysa bütün oturumlar kapanır. */
+    suspend fun confirmPasswordReset(email: String, code: String, password: String, confirm: String): String =
+        call(
+            "api/mobile/password_reset_confirm.php",
+            JSONObject().put("email", email).put("code", code).put("password", password).put("confirm_password", confirm),
+            auth = false,
+        ).optStr("message")
+
     suspend fun register(username: String, email: String, password: String, confirm: String): AuthPayload {
         val json = call(
             "api/mobile/register.php",

@@ -16,6 +16,7 @@ import coil3.network.ktor3.KtorNetworkFetcherFactory
 import com.meteliksizler.oyun.platform.AppToast
 import com.meteliksizler.oyun.platform.showToast
 import com.meteliksizler.oyun.platform.urlEncode
+import com.meteliksizler.oyun.ui.auth.ForgotPasswordScreen
 import com.meteliksizler.oyun.ui.auth.LoginScreen
 import com.meteliksizler.oyun.ui.auth.RegisterScreen
 import com.meteliksizler.oyun.ui.auth.SplashScreen
@@ -83,7 +84,14 @@ private fun AppNavHost(nav: NavHostController) {
             SplashScreen(onReady = { loggedIn -> if (loggedIn) goHome() else goLogin() })
         }
         composable("login") {
-            LoginScreen(onLoggedIn = { goHome() }, onRegister = { nav.navigate("register") })
+            LoginScreen(
+                onLoggedIn = { goHome() },
+                onRegister = { nav.navigate("register") },
+                onForgotPassword = { nav.navigate("forgot_password") },
+            )
+        }
+        composable("forgot_password") {
+            ForgotPasswordScreen(onDone = { nav.popBackStack() }, onBack = { nav.popBackStack() })
         }
         composable("register") {
             RegisterScreen(onRegistered = { goHome() }, onBack = { nav.popBackStack() })

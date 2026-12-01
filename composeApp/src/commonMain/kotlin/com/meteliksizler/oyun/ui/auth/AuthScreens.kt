@@ -57,6 +57,7 @@ import com.meteliksizler.oyun.ui.components.BrandLogo
 import com.meteliksizler.oyun.ui.components.GoldButton
 import com.meteliksizler.oyun.ui.components.Pill
 import com.meteliksizler.oyun.ui.theme.Brand
+import com.meteliksizler.oyun.platform.showToast
 import kotlinx.coroutines.launch
 import com.meteliksizler.oyun.LocalApp
 
@@ -167,7 +168,7 @@ private fun ErrorBox(text: String?) {
 }
 
 @Composable
-fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
+fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit, onForgotPassword: () -> Unit = {}) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -200,7 +201,10 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
         AuthField(email, { email = it }, "E-posta", KeyboardType.Email, ImeAction.Next, { focus.moveFocus(FocusDirection.Down) })
         Spacer(Modifier.height(12.dp))
         AuthField(password, { password = it }, "Şifre", KeyboardType.Password, ImeAction.Done, { submit() }, password = true)
-        Spacer(Modifier.height(20.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onForgotPassword) { Text("Şifremi unuttum", color = Brand.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+        }
+        Spacer(Modifier.height(8.dp))
         GoldButton("Giriş Yap", onClick = { submit() }, modifier = Modifier.fillMaxWidth(), loading = loading)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -270,6 +274,108 @@ fun RegisterScreen(onRegistered: () -> Unit, onBack: () -> Unit) {
     }
 }
 
+
+/**
+ * Şifremi unuttum: 1) e-posta → 6 haneli kod gönderilir, 2) kod + yeni şifre.
+ * Kod 15 dakika geçerlidir; şifre değişince bütün açık oturumlar kapanır.
+ */
+@Composable
+fun ForgotPasswordScreen(onDone: () -> Unit, onBack: () -> Unit) {
+    val app = LocalApp.current
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    var email by rememberSaveable { mutableStateOf(app.session.lastEmail) }
+    var codeSent by rememberSaveable { mutableStateOf(false) }
+    var code by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var confirm by rememberSaveable { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
+
+    fun requestCode() {
+        if (loading) return
+        if (!EMAIL_REGEX.matches(email.trim())) { error = "Geçerli bir e-posta adresi yazın."; return }
+        focus.clearFocus()
+        loading = true; error = null
+        scope.launch {
+            try {
+                info = app.api.requestPasswordReset(email.trim())
+                codeSent = true
+            } catch (e: ApiException) {
+                error = e.message
+            } finally { loading = false }
+        }
+    }
+
+    fun confirmReset() {
+        if (loading) return
+        error = when {
+            !EMAIL_REGEX.matches(email.trim()) -> "Geçerli bir e-posta adresi yazın."
+            code.length != 6 -> "E-postanıza gelen 6 haneli kodu yazın."
+            password.length < 8 -> "Şifre en az 8 karakter olmalıdır."
+            password != confirm -> "Şifreler eşleşmiyor."
+            else -> null
+        }
+        if (error != null) return
+        focus.clearFocus()
+        loading = true
+        scope.launch {
+            try {
+                val message = app.api.confirmPasswordReset(email.trim(), code, password, confirm)
+                app.session.lastEmail = email.trim()
+                showToast(message.ifBlank { "Şifreniz değiştirildi. Yeni şifrenizle giriş yapabilirsiniz." }, long = true)
+                onDone()
+            } catch (e: ApiException) {
+                error = e.message
+            } finally { loading = false }
+        }
+    }
+
+    AuthCard {
+        Text(if (codeSent) "Yeni şifre belirle" else "Şifremi unuttum", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Brand.Cream)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            if (codeSent) "E-postana gelen 6 haneli kodu ve yeni şifreni yaz."
+            else "Hesabına kayıtlı e-posta adresini yaz; 6 haneli doğrulama kodu gönderelim.",
+            color = Brand.Muted, fontSize = 14.sp,
+        )
+        Spacer(Modifier.height(18.dp))
+        ErrorBox(error)
+        if (codeSent && info != null) {
+            Text(info!!, color = Brand.Success, fontSize = 13.sp)
+            Spacer(Modifier.height(12.dp))
+        }
+        AuthField(email, { email = it }, "E-posta", KeyboardType.Email, if (codeSent) ImeAction.Next else ImeAction.Done, {
+            if (codeSent) focus.moveFocus(FocusDirection.Down) else requestCode()
+        })
+        if (!codeSent) {
+            Spacer(Modifier.height(20.dp))
+            GoldButton("Kod Gönder", onClick = { requestCode() }, modifier = Modifier.fillMaxWidth(), loading = loading)
+            Spacer(Modifier.height(6.dp))
+            TextButton(onClick = { codeSent = true; error = null }, modifier = Modifier.fillMaxWidth()) {
+                Text("Kodum zaten geldi", color = Brand.Gold, fontWeight = FontWeight.Bold)
+            }
+        } else {
+            Spacer(Modifier.height(12.dp))
+            AuthField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, "6 haneli kod", KeyboardType.NumberPassword, ImeAction.Next, { focus.moveFocus(FocusDirection.Down) })
+            Spacer(Modifier.height(12.dp))
+            AuthField(password, { password = it }, "Yeni şifre (en az 8 karakter)", KeyboardType.Password, ImeAction.Next, { focus.moveFocus(FocusDirection.Down) }, password = true)
+            Spacer(Modifier.height(12.dp))
+            AuthField(confirm, { confirm = it }, "Yeni şifre tekrar", KeyboardType.Password, ImeAction.Done, { confirmReset() }, password = true)
+            Spacer(Modifier.height(20.dp))
+            GoldButton("Şifreyi Değiştir", onClick = { confirmReset() }, modifier = Modifier.fillMaxWidth(), loading = loading)
+            Spacer(Modifier.height(6.dp))
+            TextButton(onClick = { codeSent = false; code = ""; error = null; info = null }, modifier = Modifier.fillMaxWidth()) {
+                Text("Kod gelmedi mi? Yeni kod iste", color = Brand.Gold, fontWeight = FontWeight.Bold)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text("Şifreni hatırladın mı?", color = Brand.Muted, fontSize = 14.sp)
+            TextButton(onClick = onBack) { Text("Giriş yap", color = Brand.Gold, fontWeight = FontWeight.Bold) }
+        }
+    }
+}
 
 /** android.util.Patterns.EMAIL_ADDRESS ile aynı desen. */
 private val EMAIL_REGEX = Regex("[a-zA-Z0-9+._%\\-]{1,256}@[a-zA-Z0-9][a-zA-Z0-9\\-]{0,64}(\\.[a-zA-Z0-9][a-zA-Z0-9\\-]{0,25})+")
