@@ -100,7 +100,7 @@ fun TileActionDialog(vm: GameViewModel, state: GameState, tile: Tile, onDismiss:
                 if (vm.canShowIndicator101(tile)) {
                     GoldButton("Gösterge Yap", onClick = { onDismiss(); vm.showIndicator101(tile) }, modifier = Modifier.fillMaxWidth(), height = 46.dp)
                     Text(
-                        "Göstergeyi gösterirseniz bu el çifte gidiyor sayılırsınız.",
+                        "Gösterdiğiniz taş bu el çiftlerde joker olur: herhangi bir taşın yanına koyarak çift yapabilirsiniz.",
                         color = Brand.Muted, fontSize = 12.sp, textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
                     )

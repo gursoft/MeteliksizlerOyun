@@ -322,7 +322,8 @@ class GameViewModel(app: MetelikApp, tableId: Int) : BaseTableViewModel(app, tab
 
     /**
      * 101: ilk elinde göstergenin aynısı (aynı renk ve sayı) elindeyse gösterebilir.
-     * Gösteren oyuncu bu el çifte gidiyor sayılır. Sunucu indicatorClaimOpen ile izin verir.
+     * Çifte gitmek zorunlu değildir; gösterilen taş bu el yalnız çiftlerde joker olur.
+     * Sunucu indicatorClaimOpen ile izin verir.
      */
     fun canShowIndicator101(tile: Tile): Boolean {
         val s = state ?: return false
