@@ -97,7 +97,15 @@ fun TileActionDialog(vm: GameViewModel, state: GameState, tile: Tile, onDismiss:
                     color = Brand.Cream, fontSize = 14.sp, textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(16.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (vm.canShowIndicator101(tile)) {
+                    GoldButton("Gösterge Yap", onClick = { onDismiss(); vm.showIndicator101(tile) }, modifier = Modifier.fillMaxWidth(), height = 46.dp)
+                    Text(
+                        "Göstergeyi gösterirseniz bu el çifte gidiyor sayılırsınız.",
+                        color = Brand.Muted, fontSize = 12.sp, textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
+                    )
+                }
+                if (vm.canDiscard()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GhostButton("At", onClick = { onDismiss(); vm.discard(tile.id) }, modifier = Modifier.weight(1f), height = 46.dp, color = Brand.Danger)
                     if (loose && !state.isClassic) {
                         GhostButton(
@@ -108,7 +116,7 @@ fun TileActionDialog(vm: GameViewModel, state: GameState, tile: Tile, onDismiss:
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (vm.canDiscard()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (canLayoff) {
                         GhostButton("İşle", onClick = {
                             onDismiss()

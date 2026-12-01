@@ -145,6 +145,7 @@ fun GameScreen(tableId: Int, onExit: (String?) -> Unit, onLogout: (String) -> Un
         when {
             vm.selected.isNotEmpty() -> vm.toggleSelect(tileId)
             vm.canDiscard() -> actionTileId = tileId
+            vm.tile(tileId)?.let { vm.canShowIndicator101(it) } == true -> actionTileId = tileId
             vm.canDrawDeck() -> vm.toast("Önce desteden veya yandan taş alın.")
         }
     }
@@ -425,13 +426,22 @@ private fun CenterPile(vm: GameViewModel, state: GameState?, drag: DragState, ti
     val canDraw = vm.canDrawDeck()
     val canTake = vm.canTakeDiscard()
     val canFinishDrop = vm.canDiscard() && drag.source is DragSource.Rack
-    Column(
+    BoxWithConstraints(
         Modifier
             .fillMaxHeight()
             .clip(RoundedCornerShape(16.dp))
             .background(Color.Black.copy(alpha = 0.22f))
             .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(16.dp))
             .padding(horizontal = 8.dp, vertical = 6.dp),
+    ) {
+    // Taşlar, altlarındaki etiketler ve "Okey: ..." satırı panele sığsın diye
+    // taş boyunu yüksekliğe göre küçült (etiket ~16 dp + okey satırı ~18 dp + boşluk).
+    val reserved = if (state?.okey != null) 40.dp else 22.dp
+    val fitW = if (maxHeight == Dp.Infinity) tileW else ((maxHeight - reserved) / TILE_RATIO).coerceAtLeast(18.dp)
+    @Suppress("NAME_SHADOWING")
+    val tileW = if (fitW < tileW) fitW else tileW
+    Column(
+        Modifier.fillMaxHeight(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
@@ -498,6 +508,7 @@ private fun CenterPile(vm: GameViewModel, state: GameState?, drag: DragState, ti
                 Text("${Brand.colorName(ok.color)} ${ok.value}", color = Brand.tileColor(ok.color).let { if (ok.color == "black") Brand.Cream else it }, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
+    }
     }
 }
 

@@ -306,11 +306,10 @@ private fun WelcomeCard(
             Text("Hoş geldin", color = Brand.Muted, fontSize = 13.sp)
             Text(username, color = hexColor(nickColor, Brand.Cream), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PresencePicker(presence, onPresence)
-                Spacer(Modifier.width(6.dp))
-                Pill("⭐ $score")
-            }
+            PresencePicker(presence, onPresence)
+            Spacer(Modifier.height(6.dp))
+            // Puan ayrı satırda: yan yana konunca bakiye rozetiyle sıkışıp okunmuyordu.
+            Pill("⭐ ${com.meteliksizler.oyun.platform.formatThousands(score.toLong())} puan")
         }
         CoinBadge(balance)
     }

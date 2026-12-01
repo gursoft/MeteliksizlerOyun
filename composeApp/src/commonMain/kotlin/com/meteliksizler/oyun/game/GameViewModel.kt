@@ -320,6 +320,23 @@ class GameViewModel(app: MetelikApp, tableId: Int) : BaseTableViewModel(app, tab
         action("show_indicator")
     }
 
+    /**
+     * 101: ilk elinde göstergenin aynısı (aynı renk ve sayı) elindeyse gösterebilir.
+     * Gösteren oyuncu bu el çifte gidiyor sayılır. Sunucu indicatorClaimOpen ile izin verir.
+     */
+    fun canShowIndicator101(tile: Tile): Boolean {
+        val s = state ?: return false
+        val ind = s.indicator ?: return false
+        return !s.isClassic && s.phase == "playing" && isMyTurn() && s.indicatorClaimOpen &&
+            !s.me.shownIndicator && !s.me.opened && !tile.isFalseOkey &&
+            tile.color == ind.color && tile.value == ind.value
+    }
+
+    fun showIndicator101(tile: Tile) {
+        if (!canShowIndicator101(tile)) return
+        action("show_indicator", JSONObject().put("tileId", tile.id))
+    }
+
     fun respondSideDecision(approve: Boolean) {
         val decision = state?.me?.sideDiscardDecision ?: return
         action("respond_side_discard_101", JSONObject().put("requestId", decision.requestId).put("approve", approve))
