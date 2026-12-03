@@ -69,14 +69,17 @@ jobs:
           echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
 
       - name: Xcode seç
+        # App Store Connect, iOS 26 SDK (Xcode 26) veya sonrasıyla derlenmiş build'leri kabul ediyor.
         run: |
-          for v in 16.4 16.3; do
-            if [ -d "/Applications/Xcode_$v.app" ]; then
-              sudo xcode-select -s "/Applications/Xcode_$v.app"
-              break
-            fi
-          done
+          ls -d /Applications/Xcode*.app
+          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -viE 'beta|rc' | sort -V | tail -n 1)
+          if [ -z "$XC" ]; then
+            echo "::error::Bu runner'da Xcode 26 veya üstü yok"
+            exit 1
+          fi
+          sudo xcode-select -s "$XC"
           xcodebuild -version
+          echo "kotlin.apple.xcodeCompatibility.nowarn=true" >> gradle.properties
 
       - name: Xcode projesini oluştur (XcodeGen)
         run: |
