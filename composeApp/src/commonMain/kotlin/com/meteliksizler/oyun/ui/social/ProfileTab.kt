@@ -80,6 +80,7 @@ fun ProfileTab(onOpenMarket: () -> Unit, onLogout: () -> Unit) {
     val loader = rememberLoader { app.api.myProfile() }
     var editing by remember { mutableStateOf(false) }
     var changingPassword by remember { mutableStateOf(false) }
+    var deletingAccount by remember { mutableStateOf(false) }
     var uploading by remember { mutableStateOf(false) }
 
     fun toast(msg: String) = showToast(msg, long = true)
@@ -186,6 +187,11 @@ fun ProfileTab(onOpenMarket: () -> Unit, onLogout: () -> Unit) {
                     }
                 }
                 item { GhostButton("Çıkış yap", onClick = { app.logout(); onLogout() }, color = Brand.Danger, modifier = Modifier.fillMaxWidth(), height = 44.dp) }
+                item {
+                    TextButton(onClick = { deletingAccount = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Hesabımı sil", color = Brand.Muted, fontSize = 13.sp)
+                    }
+                }
             }
 
             if (editing) EditProfileDialog(p, onDismiss = { editing = false }) { fields, done ->
@@ -193,6 +199,16 @@ fun ProfileTab(onOpenMarket: () -> Unit, onLogout: () -> Unit) {
                     val (msg, auth) = app.api.saveProfile(fields)
                     app.auth = auth
                     msg
+                }
+            }
+            if (deletingAccount) DeleteAccountDialog(isGuest = p.user.isGuest, onDismiss = { deletingAccount = false }) { password, confirm, done ->
+                runAction(app, scope, { m, err ->
+                    toast(m)
+                    done()
+                    if (!err) { deletingAccount = false; app.logout(); onLogout() }
+                }) {
+                    app.api.deleteAccount(password, confirm)
+                    "Hesabınız silindi."
                 }
             }
             if (changingPassword) PasswordDialog(onDismiss = { changingPassword = false }) { cur, new, confirm, done ->
@@ -346,3 +362,35 @@ private fun PasswordDialog(onDismiss: () -> Unit, onSave: (String, String, Strin
     )
 }
 
+
+@Composable
+private fun DeleteAccountDialog(isGuest: Boolean, onDismiss: () -> Unit, onDelete: (String, String, () -> Unit) -> Unit) {
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var deleting by remember { mutableStateOf(false) }
+    val ready = password.isNotEmpty() || confirm.trim().uppercase() in setOf("SİL", "SIL")
+    AlertDialog(
+        onDismissRequest = { if (!deleting) onDismiss() },
+        containerColor = Brand.Surface,
+        title = { Text("Hesabımı sil", fontWeight = FontWeight.ExtraBold, color = Brand.Danger) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    "Hesabınız kalıcı olarak kapatılır. Kullanıcı adınız, e-postanız, profil bilgileriniz ve avatarınız silinir; " +
+                        "Coin bakiyeniz ve satın aldığınız ürünler geri alınamaz. Bu işlem geri alınamaz.",
+                    color = Brand.Cream, fontSize = 13.sp,
+                )
+                Spacer(Modifier.height(8.dp))
+                if (!isGuest) field("Mevcut şifre", password, { password = it }, 200, keyboard = KeyboardType.Password, password = true)
+                field("Şifreniz yoksa onay için SİL yazın", confirm, { confirm = it }, 10)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = ready && !deleting, onClick = {
+                deleting = true
+                onDelete(password, confirm.trim()) { deleting = false }
+            }) { Text(if (deleting) "Siliniyor…" else "Kalıcı olarak sil", color = Brand.Danger, fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { TextButton(enabled = !deleting, onClick = onDismiss) { Text("Vazgeç") } },
+    )
+}

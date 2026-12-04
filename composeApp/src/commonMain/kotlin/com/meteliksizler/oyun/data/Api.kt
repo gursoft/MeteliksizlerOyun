@@ -392,6 +392,11 @@ class Api(private val session: Session) {
         return j.optStr("message") to storeAuth(j)
     }
 
+    /** Hesabı kalıcı olarak siler. Şifresiz hesaplarda (misafir, Google/Facebook) onay metni "SİL" gönderilir. */
+    suspend fun deleteAccount(password: String, confirm: String) {
+        call("api/mobile/delete_account.php", JSONObject().put("password", password).put("confirm", confirm))
+    }
+
     suspend fun uploadAvatar(jpeg: ByteArray): String {
         return call("api/mobile/avatar.php", avatarJpeg = jpeg).optStr("message")
     }
