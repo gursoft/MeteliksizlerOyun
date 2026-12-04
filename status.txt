@@ -1,0 +1,4 @@
+status: success
+commit: b0691dc0d7f57d8e972eb8efdf4b7fd94919face
+ref: refs/heads/ios-kmp
+run: https://github.com/gursoft/MeteliksizlerOyun/actions/runs/47347089224
