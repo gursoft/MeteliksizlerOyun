@@ -1,5 +1,8 @@
 name: Google Play AAB (imzasız, yerelde imzalanır)
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
     inputs:
@@ -36,3 +39,12 @@ jobs:
           name: Meteliksizler-play-aab
           path: composeApp/build/outputs/bundle/release/*.aab
           if-no-files-found: error
+
+      - name: AAB'yi play-aab dalına yaz
+        run: |
+          mkdir -p /tmp/out && cp composeApp/build/outputs/bundle/release/*.aab /tmp/out/app-release.aab
+          cd /tmp/out
+          git init -q && git checkout -q -b play-aab
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add app-release.aab && git commit -qm "AAB ${{ inputs.version_name }} (${{ github.run_number }})"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" play-aab
