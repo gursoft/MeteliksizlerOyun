@@ -48,6 +48,12 @@ final class RootViewController: UIViewController {
         OrientationControl.shared.root = self
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // Onay/izin pencereleri görünür bir denetleyiciden açılmalı.
+        if AdMobRewarded.shared.root == nil { AdMobRewarded.shared.attach(root: self) }
+    }
+
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         OrientationControl.shared.landscapeLocked ? .landscape : .allButUpsideDown
     }

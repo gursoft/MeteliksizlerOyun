@@ -53,6 +53,10 @@ kotlin {
             implementation("androidx.media3:media3-exoplayer:1.5.1")
             implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
             implementation("androidx.media3:media3-session:1.5.1")
+
+            // Ödüllü reklam (Google AdMob) ve AB onay penceresi (UMP)
+            implementation("com.google.android.gms:play-services-ads:23.6.0")
+            implementation("com.google.android.ump:user-messaging-platform:3.1.0")
         }
         iosMain.dependencies {
             implementation("io.ktor:ktor-client-darwin:3.0.3")
@@ -70,6 +74,9 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+        // AdMob uygulama kimliği: gradle.properties / -PADMOB_ANDROID_APP_ID ile verilir; yoksa Google test kimliği.
+        manifestPlaceholders["admobAppId"] = (project.findProperty("ADMOB_ANDROID_APP_ID") as String?)
+            ?: "ca-app-pub-3940256099942544~3347511713"
     }
 
     buildTypes {

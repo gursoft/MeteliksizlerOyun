@@ -454,3 +454,26 @@ data class ChatMessage(
         )
     }
 }
+
+/** Ödüllü reklam ayarları ve kullanıcının bugünkü hakkı (api/mobile/ads.php). */
+data class AdStatus(
+    val enabled: Boolean,
+    val available: Boolean,
+    val coinsPerReward: Int,
+    val remainingToday: Int,
+    val waitSeconds: Int,
+    val unitIos: String,
+    val unitAndroid: String,
+) {
+    companion object {
+        fun parse(o: JSONObject?): AdStatus = AdStatus(
+            enabled = o?.optBoolean("enabled") ?: false,
+            available = o?.optBoolean("available") ?: false,
+            coinsPerReward = o?.optInt("coins_per_reward") ?: 0,
+            remainingToday = o?.optInt("remaining_today") ?: 0,
+            waitSeconds = o?.optInt("wait_seconds") ?: 0,
+            unitIos = o?.optStr("unit_ios") ?: "",
+            unitAndroid = o?.optStr("unit_android") ?: "",
+        )
+    }
+}

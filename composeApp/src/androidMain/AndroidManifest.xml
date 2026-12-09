@@ -33,6 +33,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Google AdMob uygulama kimliği (build.gradle.kts > manifestPlaceholders) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+
         <!-- Canlı radyo: medya oturumu (bildirim, kilit ekranı, kulaklık tuşları) -->
         <service
             android:name=".radio.RadioService"

@@ -276,6 +276,7 @@ fun MarketScreen(onBack: () -> Unit) {
                         types.forEach { t -> FilterChip(selected = filter == t, onClick = { filter = t }, label = { Text(equipmentTypeLabel(t)) }, colors = chipColors()) }
                     }
                     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        item(key = "watch_ad") { WatchAdCard(onBalance = { b -> loader.data = loader.data?.copy(first = b) }) }
                         items(shown, key = { it.id }) { item ->
                             CardBox(highlight = item.equipped) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {

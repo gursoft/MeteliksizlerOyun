@@ -186,6 +186,7 @@ fun ProfileTab(onOpenMarket: () -> Unit, onLogout: () -> Unit) {
                         }
                     }
                 }
+                item { WatchAdCard(onBalance = { loader.reload(silent = true) }) }
                 item { GhostButton("Çıkış yap", onClick = { app.logout(); onLogout() }, color = Brand.Danger, modifier = Modifier.fillMaxWidth(), height = 44.dp) }
                 item {
                     TextButton(onClick = { deletingAccount = true }, modifier = Modifier.fillMaxWidth()) {

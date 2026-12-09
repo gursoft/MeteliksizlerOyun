@@ -392,6 +392,21 @@ class Api(private val session: Session) {
         return j.optStr("message") to storeAuth(j)
     }
 
+    /** Ödüllü reklam durumu: açık mı, 1 reklam kaç Coin, bugün kaç hak kaldı. */
+    suspend fun adsStatus(): AdStatus = AdStatus.parse(call("api/mobile/ads.php?action=status").optJSONObject("ads"))
+
+    /** Reklamı göstermeden önce tek kullanımlık jeton alır. Dönen: (jeton, kullanıcı no, durum). */
+    suspend fun adsStart(platform: String): Triple<String, String, AdStatus> {
+        val j = call("api/mobile/ads.php", JSONObject().put("action", "start").put("platform", platform))
+        return Triple(j.optStr("nonce"), j.optStr("user_id"), AdStatus.parse(j.optJSONObject("ads")))
+    }
+
+    /** Jeton Coin'e dönüştü mü? Dönen: (durum: pending/credited/rejected, kazanılan Coin, yeni bakiye). */
+    suspend fun adsCheck(nonce: String): Triple<String, Int, Int> {
+        val j = call("api/mobile/ads.php?action=check&nonce=$nonce")
+        return Triple(j.optStr("status"), j.optInt("coins"), j.optInt("balance"))
+    }
+
     /** Hesabı kalıcı olarak siler. Şifresiz hesaplarda (misafir, Google/Facebook) onay metni "SİL" gönderilir. */
     suspend fun deleteAccount(password: String, confirm: String) {
         call("api/mobile/delete_account.php", JSONObject().put("password", password).put("confirm", confirm))
