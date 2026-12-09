@@ -1,0 +1,4 @@
+status: cancelled
+commit: 17348287af933feac536f98b40eb3166a92c1ca6
+ref: refs/heads/ios-kmp
+run: https://github.com/gursoft/MeteliksizlerOyun/actions/runs/48334646032
