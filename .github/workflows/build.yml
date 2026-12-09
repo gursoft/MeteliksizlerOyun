@@ -51,6 +51,8 @@ jobs:
 
   ios:
     name: iOS IPA (imzasız)
+    # macOS çalıştırıcısını App Store yüklemesine bırakmak için yalnız elle tetiklenir.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     timeout-minutes: 90
     steps:

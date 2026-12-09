@@ -66,23 +66,39 @@ kotlin {
 
 android {
     namespace = "com.meteliksizler.oyun"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.meteliksizler.oyun"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        targetSdk = 36
+        // Play yüklemelerinde CI, -PVERSION_CODE / -PVERSION_NAME ile artırır.
+        versionCode = (project.findProperty("VERSION_CODE") as String?)?.toInt() ?: 1
+        versionName = (project.findProperty("VERSION_NAME") as String?) ?: "1.0.0"
         // AdMob Android uygulama kimliği (Meteliksizler Oyun); -PADMOB_ANDROID_APP_ID ile değiştirilebilir.
         manifestPlaceholders["admobAppId"] = (project.findProperty("ADMOB_ANDROID_APP_ID") as String?)
             ?: "ca-app-pub-1599160306277658~4779947016"
     }
 
+    // Play yükleme anahtarı: CI'da ortam değişkenlerinden gelir (GitHub Secrets).
+    val uploadStore = System.getenv("ANDROID_KEYSTORE_PATH")
+    signingConfigs {
+        if (uploadStore != null) {
+            create("upload") {
+                storeFile = file(uploadStore)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            if (uploadStore != null) signingConfig = signingConfigs.getByName("upload")
+            // Küçültme kapalı: R8'in Ktor/serileştirme sınıflarını silip çökme yaratmasını önler.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
