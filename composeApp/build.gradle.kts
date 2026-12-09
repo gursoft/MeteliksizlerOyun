@@ -74,9 +74,9 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
-        // AdMob uygulama kimliği: gradle.properties / -PADMOB_ANDROID_APP_ID ile verilir; yoksa Google test kimliği.
+        // AdMob Android uygulama kimliği (Meteliksizler Oyun); -PADMOB_ANDROID_APP_ID ile değiştirilebilir.
         manifestPlaceholders["admobAppId"] = (project.findProperty("ADMOB_ANDROID_APP_ID") as String?)
-            ?: "ca-app-pub-3940256099942544~3347511713"
+            ?: "ca-app-pub-1599160306277658~4779947016"
     }
 
     buildTypes {
