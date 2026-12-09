@@ -128,6 +128,7 @@ fun UserProfileScreen(userId: Int, onBack: () -> Unit, onOpenChat: (Int) -> Unit
     val loader = rememberLoader(userId) { app.api.userProfile(userId) }
     var busy by remember { mutableStateOf(false) }
     var confirmBlock by remember { mutableStateOf(false) }
+    var reporting by remember { mutableStateOf(false) }
 
     fun act(action: String, friendshipId: Int = 0) {
         busy = true
@@ -167,8 +168,11 @@ fun UserProfileScreen(userId: Int, onBack: () -> Unit, onOpenChat: (Int) -> Unit
                                     }
                                 }
                                 Spacer(Modifier.height(8.dp))
-                                if (p.blockedByMe) GhostButton("Engeli kaldır", enabled = !busy, onClick = { act("unblock") }, height = 40.dp, color = Brand.Muted, modifier = Modifier.fillMaxWidth())
-                                else GhostButton("Engelle", enabled = !busy, onClick = { confirmBlock = true }, height = 40.dp, color = Brand.Danger, modifier = Modifier.fillMaxWidth())
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (p.blockedByMe) GhostButton("Engeli kaldır", enabled = !busy, onClick = { act("unblock") }, height = 40.dp, color = Brand.Muted, modifier = Modifier.weight(1f))
+                                    else GhostButton("Engelle", enabled = !busy, onClick = { confirmBlock = true }, height = 40.dp, color = Brand.Danger, modifier = Modifier.weight(1f))
+                                    GhostButton("Şikâyet et", enabled = !busy, onClick = { reporting = true }, height = 40.dp, color = Brand.Danger, modifier = Modifier.weight(1f))
+                                }
                                 if (p.blockedMe) Text("Bu oyuncu sizinle iletişimi kapattı.", color = Brand.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                             }
                         }
@@ -190,6 +194,16 @@ fun UserProfileScreen(userId: Int, onBack: () -> Unit, onOpenChat: (Int) -> Unit
             }
         }
     }
+
+    if (reporting) com.meteliksizler.oyun.ui.game.ReportDialog(
+        targetName = loader.data?.card?.username ?: "Oyuncu",
+        onSubmit = { reason, details ->
+            reporting = false
+            busy = true
+            runAction(app, scope, { m, _ -> showToast(m); busy = false }) { app.api.reportUser(userId, reason, details) }
+        },
+        onDismiss = { reporting = false },
+    )
 
     if (confirmBlock) AlertDialog(
         onDismissRequest = { confirmBlock = false },

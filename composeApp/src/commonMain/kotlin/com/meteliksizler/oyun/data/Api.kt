@@ -407,6 +407,13 @@ class Api(private val session: Session) {
         return Triple(j.optStr("status"), j.optInt("coins"), j.optInt("balance"))
     }
 
+    /** Oyuncuyu (isteğe bağlı olarak bir özel mesajını) masa dışından yöneticilere şikâyet eder. */
+    suspend fun reportUser(targetUserId: Int, reason: String, details: String, privateMessageId: Int = 0): String {
+        val body = JSONObject().put("target_user_id", targetUserId).put("reason", reason).put("details", details)
+        if (privateMessageId > 0) body.put("private_message_id", privateMessageId)
+        return call("api/mobile/report.php", body).optStr("message")
+    }
+
     /** Hesabı kalıcı olarak siler. Şifresiz hesaplarda (misafir, Google/Facebook) onay metni "SİL" gönderilir. */
     suspend fun deleteAccount(password: String, confirm: String) {
         call("api/mobile/delete_account.php", JSONObject().put("password", password).put("confirm", confirm))

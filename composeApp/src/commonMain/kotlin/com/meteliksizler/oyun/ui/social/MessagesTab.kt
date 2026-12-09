@@ -1,7 +1,9 @@
 package com.meteliksizler.oyun.ui.social
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -105,7 +108,8 @@ fun MessagesTab(onOpenChat: (Int) -> Unit) {
     }
 }
 
-/** Tek kişiyle konuşma. Yeni mesajlar 5 sn'de bir çekilir. */
+/** Tek kişiyle konuşma. Yeni mesajlar 5 sn'de bir çekilir. Gelen mesaja uzun basınca şikâyet edilir. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChatScreen(userId: Int, onBack: () -> Unit, onOpenUser: (Int) -> Unit) {
     val app = LocalApp.current
@@ -117,6 +121,8 @@ fun ChatScreen(userId: Int, onBack: () -> Unit, onOpenUser: (Int) -> Unit) {
     var text by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var resumed by remember { mutableStateOf(false) }
+    // Şikâyet: null = kapalı, 0 = oyuncunun kendisi, >0 = belirli bir özel mesaj.
+    var reportMessageId by remember { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
 
     suspend fun refresh() {
@@ -164,6 +170,7 @@ fun ChatScreen(userId: Int, onBack: () -> Unit, onOpenUser: (Int) -> Unit) {
         onBack = onBack,
         actions = {
             other?.let { u ->
+                TextButton(onClick = { reportMessageId = 0 }) { Text("Şikâyet et", color = Brand.Danger, fontSize = 13.sp) }
                 Box(Modifier.padding(end = 10.dp).clickable { onOpenUser(u.id) }) {
                     AvatarWithPresence(u.username, u.avatarUrl, 36.dp, u.presence)
                 }
@@ -182,6 +189,7 @@ fun ChatScreen(userId: Int, onBack: () -> Unit, onOpenUser: (Int) -> Unit) {
                                     Modifier
                                         .widthIn(max = 300.dp)
                                         .clip(RoundedCornerShape(16.dp))
+                                        .combinedClickable(onClick = {}, onLongClick = { if (!m.mine) reportMessageId = m.id })
                                         .background(if (m.mine) Brand.Felt else Brand.Surface3)
                                         .padding(horizontal = 12.dp, vertical = 8.dp),
                                 ) {
@@ -193,6 +201,10 @@ fun ChatScreen(userId: Int, onBack: () -> Unit, onOpenUser: (Int) -> Unit) {
                     }
                 }
             }
+            if (messages.any { !it.mine }) Text(
+                "Uygunsuz bir mesajı bildirmek için mesaja basılı tutun.",
+                color = Brand.Muted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 14.dp),
+            )
             if (canMessage) {
                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
@@ -218,5 +230,19 @@ fun ChatScreen(userId: Int, onBack: () -> Unit, onOpenUser: (Int) -> Unit) {
                 )
             }
         }
+    }
+
+    reportMessageId?.let { mid ->
+        com.meteliksizler.oyun.ui.game.ReportDialog(
+            targetName = other?.username ?: "Oyuncu",
+            onSubmit = { reason, details ->
+                reportMessageId = null
+                scope.launch {
+                    try { showToast(app.api.reportUser(userId, reason, details, mid), long = true) }
+                    catch (e: ApiException) { showToast(e.message, long = true) }
+                }
+            },
+            onDismiss = { reportMessageId = null },
+        )
     }
 }
