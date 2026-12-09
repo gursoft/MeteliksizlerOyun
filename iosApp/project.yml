@@ -18,8 +18,8 @@ settings:
     SWIFT_VERSION: "5.0"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     ENABLE_BITCODE: NO
-    # AdMob uygulama kimliği; workflow ADMOB_IOS_APP_ID ile değiştirir. Varsayılan: Google test kimliği.
-    ADMOB_APP_ID: ca-app-pub-3940256099942544~1458002511
+    # AdMob iOS uygulama kimliği (Meteliksizler Oyun). Workflow ADMOB_IOS_APP_ID ile değiştirilebilir.
+    ADMOB_APP_ID: ca-app-pub-1599160306277658~9201573604
 targets:
   iosApp:
     type: application
