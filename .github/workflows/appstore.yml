@@ -108,6 +108,22 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             archive
 
+      - name: Gömülü framework imzalarını temizle
+        # Arşiv imzasız alındığı için SPM'den gelen hazır framework'ler (GoogleMobileAds, UMP)
+        # eski imzalarıyla kalıyor ve dışa aktarımda "not properly signed" hatası veriyor.
+        # İmzaları kaldırınca exportArchive hepsini dağıtım sertifikasıyla yeniden imzalar.
+        run: |
+          APP="$RUNNER_TEMP/Meteliksizler.xcarchive/Products/Applications/Meteliksizler.app"
+          if [ -d "$APP/Frameworks" ]; then
+            find "$APP/Frameworks" -maxdepth 1 -name "*.framework" -print0 | while IFS= read -r -d '' fw; do
+              echo "imza kaldırılıyor: $fw"
+              rm -rf "$fw/_CodeSignature"
+              codesign --remove-signature "$fw" 2>/dev/null || true
+              bin="$fw/$(basename "$fw" .framework)"
+              [ -f "$bin" ] && codesign --remove-signature "$bin" 2>/dev/null || true
+            done
+          fi
+
       - name: İmzala ve App Store Connect'e yükle
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
