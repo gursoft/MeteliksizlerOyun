@@ -24,7 +24,7 @@ concurrency:
 jobs:
   upload:
     name: İmzala ve App Store Connect'e yükle
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 90
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
