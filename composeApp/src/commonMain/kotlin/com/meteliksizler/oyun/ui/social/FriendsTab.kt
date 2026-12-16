@@ -45,7 +45,7 @@ fun FriendsTab(onOpenUser: (Int) -> Unit, onOpenChat: (Int) -> Unit) {
 
     fun act(action: String, user: UserCard) {
         runAction(app, scope, { msg, _ -> showToast(msg) }) {
-            val m = app.api.social(action, user.id, user.friendshipId)
+            val m = if (action == "unblock") app.unblockUser(user.id) else app.api.social(action, user.id, user.friendshipId)
             loader.reload(silent = true)
             m
         }

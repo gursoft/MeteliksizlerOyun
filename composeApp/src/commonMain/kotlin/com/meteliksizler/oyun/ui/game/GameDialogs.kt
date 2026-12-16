@@ -389,6 +389,7 @@ fun ReportDialog(targetName: String, onSubmit: (String, String) -> Unit, onDismi
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatSheet(vm: BaseTableViewModel, onDismiss: () -> Unit) {
+    val app = com.meteliksizler.oyun.LocalApp.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var text by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
@@ -403,7 +404,8 @@ fun ChatSheet(vm: BaseTableViewModel, onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 contentPadding = PaddingValues(vertical = 4.dp),
             ) {
-                items(vm.chat) { m ->
+                // Engellenen oyuncuların yazıları anında gizlenir.
+                items(vm.chat.filter { it.system || it.userId !in app.blockedIds }) { m ->
                     val mine = m.userId == vm.myUserIdValue
                     Box(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
                         Column(

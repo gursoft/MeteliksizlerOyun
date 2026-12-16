@@ -82,7 +82,7 @@ fun MessagesTab(onOpenChat: (Int) -> Unit) {
         LoaderContent(loader, empty = { it.isEmpty() }, emptyText = "Henüz mesajın yok. Bir oyuncunun profilinden mesaj gönderebilirsin.") { contacts ->
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { Text("Mesajlar", color = Brand.Cream, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp) }
-                items(contacts, key = { it.user.id }) { c ->
+                items(contacts.filter { it.user.id !in app.blockedIds }, key = { it.user.id }) { c ->
                     CardBox(onClick = { onOpenChat(c.user.id) }, highlight = c.unread > 0) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AvatarWithPresence(c.user.username, c.user.avatarUrl, 46.dp, c.user.presence)
@@ -183,7 +183,7 @@ fun ChatScreen(userId: Int, onBack: () -> Unit, onOpenUser: (Int) -> Unit) {
                     error != null && messages.isEmpty() -> CenteredMessage(error ?: "")
                     messages.isEmpty() -> CenteredMessage("Henüz mesaj yok. İlk mesajı sen yaz.")
                     else -> LazyColumn(state = listState, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(messages, key = { it.id }) { m ->
+                        items(if (userId in app.blockedIds) messages.filter { it.mine } else messages, key = { it.id }) { m ->
                             Box(Modifier.fillMaxWidth(), contentAlignment = if (m.mine) Alignment.CenterEnd else Alignment.CenterStart) {
                                 Column(
                                     Modifier

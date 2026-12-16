@@ -133,7 +133,11 @@ fun UserProfileScreen(userId: Int, onBack: () -> Unit, onOpenChat: (Int) -> Unit
     fun act(action: String, friendshipId: Int = 0) {
         busy = true
         runAction(app, scope, { m, _ -> showToast(m); busy = false; loader.reload(silent = true) }) {
-            app.api.social(action, userId, friendshipId)
+            when (action) {
+                "block" -> app.blockUser(userId)
+                "unblock" -> app.unblockUser(userId)
+                else -> app.api.social(action, userId, friendshipId)
+            }
         }
     }
 
@@ -209,7 +213,7 @@ fun UserProfileScreen(userId: Int, onBack: () -> Unit, onOpenChat: (Int) -> Unit
         onDismissRequest = { confirmBlock = false },
         containerColor = Brand.Surface,
         title = { Text("Oyuncuyu engelle") },
-        text = { Text("Engellediğiniz oyuncu size mesaj ve arkadaşlık isteği gönderemez. Varsa arkadaşlığınız da kaldırılır.") },
+        text = { Text("Engellediğiniz oyuncunun mesajları ve masa sohbeti yazıları hemen gizlenir, size mesaj ve arkadaşlık isteği gönderemez. Varsa arkadaşlığınız kaldırılır ve durum yöneticilere bildirilir.") },
         confirmButton = { TextButton(onClick = { confirmBlock = false; act("block") }) { Text("Engelle", color = Brand.Danger) } },
         dismissButton = { TextButton(onClick = { confirmBlock = false }) { Text("Vazgeç") } },
     )

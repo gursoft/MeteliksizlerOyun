@@ -1,6 +1,7 @@
 package com.meteliksizler.oyun
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -36,6 +37,36 @@ class MetelikApp(val session: Session, radioFactory: (MetelikApp) -> Radio) {
     /** Sunucu oturumu reddettiğinde (401) giriş ekranına dönmek için. */
     var sessionExpired by mutableStateOf(false)
 
+    /**
+     * Engellediğim oyuncular. Bunların masa sohbeti mesajları, özel mesajları ve
+     * mesaj listesindeki konuşmaları anında gizlenir (App Store kuralı 1.2).
+     */
+    val blockedIds = mutableStateListOf<Int>()
+
+    /** Engel listesini sunucudan yeniler; hata olursa eldeki liste korunur. */
+    suspend fun refreshBlocked() {
+        runCatching { api.friends().blocked.map { it.id } }.onSuccess { ids ->
+            blockedIds.clear(); blockedIds.addAll(ids)
+        }
+    }
+
+    /**
+     * Oyuncuyu engeller, içeriğini hemen gizler ve yöneticilere otomatik şikâyet gönderir
+     * (engelleme geliştiriciye de bildirilmeli). Sunucunun mesajını döndürür.
+     */
+    suspend fun blockUser(userId: Int): String {
+        val msg = api.social("block", userId)
+        if (userId !in blockedIds) blockedIds.add(userId)
+        runCatching { api.reportUser(userId, "inappropriate", "Oyuncu engellendi (otomatik bildirim).") }
+        return msg
+    }
+
+    suspend fun unblockUser(userId: Int): String {
+        val msg = api.social("unblock", userId)
+        blockedIds.remove(userId)
+        return msg
+    }
+
     /** Canlı radyo (arka planda çalar). */
     val radio: Radio by lazy { radioFactory(this) }
 
@@ -44,6 +75,7 @@ class MetelikApp(val session: Session, radioFactory: (MetelikApp) -> Radio) {
         session.clear()
         auth = null
         counters = Counters(0, 0)
+        blockedIds.clear()
     }
 }
 

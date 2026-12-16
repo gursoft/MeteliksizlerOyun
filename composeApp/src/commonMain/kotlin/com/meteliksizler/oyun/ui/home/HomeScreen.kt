@@ -121,6 +121,7 @@ fun HomeScreen(nav: HomeNav, initialTab: String? = null) {
     }
     // "Görüldü" sinyali + rozet sayaçları (web'deki presence.php ile aynı, 45 sn'de bir).
     LaunchedEffect(Unit) { app.radio.attach() }
+    LaunchedEffect(Unit) { app.refreshBlocked() }
     LaunchedEffect(resumed) {
         while (resumed) {
             try {

@@ -22,6 +22,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -175,12 +178,14 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit, onForgotPassword
     val focus = LocalFocusManager.current
     var email by rememberSaveable { mutableStateOf(app.session.lastEmail) }
     var password by rememberSaveable { mutableStateOf("") }
+    var accepted by rememberSaveable { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     fun submit() {
         if (loading) return
         if (email.isBlank() || password.isBlank()) { error = "E-posta ve şifre gerekli."; return }
+        if (!accepted) { error = TERMS_REQUIRED; return }
         focus.clearFocus()
         loading = true; error = null
         scope.launch {
@@ -210,12 +215,42 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit, onForgotPassword
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = onForgotPassword) { Text("Şifremi unuttum", color = Brand.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
         }
+        TermsConsent(accepted) { accepted = it }
         Spacer(Modifier.height(8.dp))
         GoldButton("Giriş Yap", onClick = { submit() }, modifier = Modifier.fillMaxWidth(), loading = loading)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Text("Hesabın yok mu?", color = Brand.Muted, fontSize = 14.sp)
             TextButton(onClick = onRegister) { Text("Üye ol", color = Brand.Gold, fontWeight = FontWeight.Bold) }
+        }
+    }
+}
+
+private const val TERMS_URL = "https://meteliksizler.com/page.php?slug=kullanim-sartlari"
+private const val TERMS_REQUIRED = "Devam etmek için Kullanım Şartları'nı kabul etmelisiniz."
+
+/**
+ * Giriş ve kayıttan önce kullanım şartlarının (EULA) kabulü. App Store kuralı 1.2:
+ * uygunsuz içeriğe ve taciz eden kullanıcılara tolerans gösterilmediği açıkça belirtilir.
+ */
+@Composable
+private fun TermsConsent(checked: Boolean, onChange: (Boolean) -> Unit) {
+    val uri = LocalUriHandler.current
+    Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = CheckboxDefaults.colors(checkedColor = Brand.Gold, uncheckedColor = Brand.Muted, checkmarkColor = Color.Black),
+        )
+        Column(Modifier.weight(1f).padding(top = 4.dp)) {
+            Text(
+                "Kullanım Şartları'nı okudum ve kabul ediyorum. Uygunsuz içeriğe, hakarete ve taciz eden kullanıcılara " +
+                    "tolerans gösterilmez; bu tür hesaplar kapatılır.",
+                color = Brand.Cream, fontSize = 13.sp,
+            )
+            TextButton(onClick = { uri.openUri(TERMS_URL) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                Text("Kullanım Şartları'nı oku", color = Brand.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -229,12 +264,14 @@ fun RegisterScreen(onRegistered: () -> Unit, onBack: () -> Unit, onVerifyEmail: 
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var confirm by rememberSaveable { mutableStateOf("") }
+    var accepted by rememberSaveable { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     fun submit() {
         if (loading) return
         error = when {
+            !accepted -> TERMS_REQUIRED
             username.trim().length !in 3..30 -> "Kullanıcı adı 3-30 karakter olmalıdır."
             !EMAIL_REGEX.matches(email.trim()) -> "Geçerli bir e-posta adresi yazın."
             password.length < 8 -> "Şifre en az 8 karakter olmalıdır."
@@ -275,7 +312,9 @@ fun RegisterScreen(onRegistered: () -> Unit, onBack: () -> Unit, onVerifyEmail: 
         AuthField(password, { password = it }, "Şifre (en az 8 karakter)", KeyboardType.Password, ImeAction.Next, { focus.moveFocus(FocusDirection.Down) }, password = true)
         Spacer(Modifier.height(12.dp))
         AuthField(confirm, { confirm = it }, "Şifre tekrar", KeyboardType.Password, ImeAction.Done, { submit() }, password = true)
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(12.dp))
+        TermsConsent(accepted) { accepted = it }
+        Spacer(Modifier.height(12.dp))
         GoldButton("Kayıt Ol", onClick = { submit() }, modifier = Modifier.fillMaxWidth(), loading = loading)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
